@@ -134,10 +134,10 @@ The ML pipeline includes:
 
 - 3rd year Engineering student at EMSI
 - Passionate about AI, Data Analytics & Machine Learning
-- [LinkedIn](https://linkedin.com/in/El-Karch-Walid)
+- [LinkedIn](https://www.linkedin.com/in/el-karch-walid-37344b375/)
 
 ---
 
 ## License
 
-This project is open source and available under the [MIT License](LICENSE).
+This project is open source and available under the [MIT License](https://opensource.org/licenses/MIT).
