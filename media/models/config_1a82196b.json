@@ -1,0 +1,1 @@
+{"feature_names": ["Time", "Amount", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"], "threshold": 0.2, "use_smote": true, "smote_applied": false, "dataset_hash": "1a82196b"}

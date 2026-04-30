@@ -1,0 +1,493 @@
+{% extends 'fraud_app/base.html' %}
+{% load fraud_extras %}
+ 
+{% block title %}Train Model - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── Stat bar row ─────────────────────────────────────── */
+    .stat-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+ 
+    .stat-tile {
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        padding: 1rem 1.1rem;
+        position: relative;
+        overflow: hidden;
+    }
+ 
+    .stat-tile::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 2px;
+    }
+ 
+    .stat-tile-default::before { background: var(--dev-cyan); }
+    .stat-tile-fraud::before   { background: var(--dev-red); }
+    .stat-tile-legit::before   { background: var(--dev-green); }
+    .stat-tile-rate::before    { background: var(--dev-amber); }
+ 
+    .stat-tile-label {
+        font-size: 0.58rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.35rem;
+    }
+ 
+    .stat-tile-value {
+        font-size: 1.55rem;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.02em;
+    }
+ 
+    /* ── Ready-to-train panel ─────────────────────────────── */
+    .ready-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 2.5rem 1.5rem;
+    }
+ 
+    .ready-icon-wrap {
+        width: 72px; height: 72px;
+        border-radius: 50%;
+        background: rgba(56,189,248,0.08);
+        border: 1px solid rgba(56,189,248,0.2);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.8rem;
+        color: var(--dev-cyan);
+        margin-bottom: 1.25rem;
+        box-shadow: 0 0 20px rgba(56,189,248,0.1);
+    }
+ 
+    .ready-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--dev-text);
+        margin-bottom: 0.5rem;
+        letter-spacing: 0.02em;
+    }
+ 
+    .ready-sub {
+        font-size: 0.73rem;
+        color: var(--dev-muted);
+        line-height: 1.6;
+        max-width: 440px;
+        margin-bottom: 1.75rem;
+    }
+ 
+    .checklist-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem 2rem;
+        text-align: left;
+        margin-bottom: 2rem;
+        width: 100%;
+        max-width: 480px;
+    }
+ 
+    .checklist-section-label {
+        font-size: 0.6rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        opacity: 0.7;
+        margin-bottom: 0.5rem;
+    }
+ 
+    .checklist-item {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.72rem;
+        color: var(--dev-muted);
+        padding: 0.25rem 0;
+    }
+ 
+    .checklist-item i {
+        color: var(--dev-green);
+        font-size: 0.65rem;
+        flex-shrink: 0;
+    }
+ 
+    /* ── Results layout ───────────────────────────────────── */
+    .results-layout {
+        display: grid;
+        grid-template-columns: 1fr 280px;
+        gap: 1rem;
+        align-items: start;
+    }
+ 
+    /* ── Model comparison table ───────────────────────────── */
+    .model-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+ 
+    .model-table th {
+        font-size: 0.58rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--dev-border);
+        text-align: left;
+    }
+ 
+    .model-table td {
+        padding: 0.6rem 0.75rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+        font-variant-numeric: tabular-nums;
+    }
+ 
+    .model-table tbody tr:last-child td { border-bottom: none; }
+ 
+    .model-table tbody tr:hover td { background: rgba(56,189,248,0.03); }
+ 
+    .model-table tbody tr.best-row td { background: rgba(56,189,248,0.04); }
+ 
+    .best-badge {
+        font-size: 0.55rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.15rem 0.4rem;
+        border-radius: 3px;
+        background: rgba(56,189,248,0.1);
+        color: var(--dev-cyan);
+        border: 1px solid rgba(56,189,248,0.25);
+        font-weight: 700;
+        margin-left: 0.4rem;
+        vertical-align: middle;
+    }
+ 
+    /* ── Feature importance ───────────────────────────────── */
+    .fi-row {
+        display: grid;
+        grid-template-columns: 160px 1fr 70px;
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+    }
+ 
+    .fi-row:last-child { border-bottom: none; }
+ 
+    .fi-name {
+        font-size: 0.7rem;
+        color: var(--dev-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+ 
+    .fi-track {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        overflow: hidden;
+    }
+ 
+    .fi-fill {
+        height: 100%;
+        border-radius: 3px;
+        background: linear-gradient(90deg, rgba(56,189,248,0.4), var(--dev-cyan));
+        box-shadow: 0 0 6px rgba(56,189,248,0.25);
+    }
+ 
+    .fi-score {
+        font-size: 0.65rem;
+        color: var(--dev-muted);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+ 
+    /* ── Sidebar metric tiles ─────────────────────────────── */
+    .metric-tile {
+        padding: 0.75rem 0.85rem;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        margin-bottom: 0.6rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+ 
+    .metric-tile:last-child { margin-bottom: 0; }
+ 
+    .metric-tile-label {
+        font-size: 0.62rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+    }
+ 
+    .metric-tile-value {
+        font-size: 0.9rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--dev-cyan);
+    }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+    .anim-4 { animation: fadeUp 0.35s ease 0.15s both; }
+ 
+    @media (max-width: 900px) {
+        .stat-bar { grid-template-columns: repeat(2, 1fr); }
+        .results-layout { grid-template-columns: 1fr; }
+        .fi-row { grid-template-columns: 120px 1fr 60px; }
+    }
+ 
+    @media (max-width: 560px) {
+        .stat-bar { grid-template-columns: 1fr 1fr; }
+        .checklist-grid { grid-template-columns: 1fr; }
+        .fi-row { grid-template-columns: 1fr; }
+        .fi-score { text-align: left; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="margin-bottom:1.25rem;">
+    <div class="dev-page-label">// ml pipeline</div>
+    <h1 class="dev-page-title">Model <span>Training</span></h1>
+    <p class="dev-page-subtitle">Train and evaluate fraud detection models on your dataset</p>
+</div>
+ 
+<!-- Dataset Stats -->
+<div class="stat-bar anim-1">
+    <div class="stat-tile stat-tile-default">
+        <div class="stat-tile-label">Total Transactions</div>
+        <div class="stat-tile-value" style="color:var(--dev-cyan);">{{ stats.total_transactions|default:0 }}</div>
+    </div>
+    <div class="stat-tile stat-tile-fraud">
+        <div class="stat-tile-label">Fraudulent</div>
+        <div class="stat-tile-value" style="color:var(--dev-red);">{{ stats.total_frauds|default:0 }}</div>
+    </div>
+    <div class="stat-tile stat-tile-legit">
+        <div class="stat-tile-label">Legitimate</div>
+        <div class="stat-tile-value" style="color:var(--dev-green);">{{ stats.total_non_frauds|default:0 }}</div>
+    </div>
+    <div class="stat-tile stat-tile-rate">
+        <div class="stat-tile-label">Fraud Rate</div>
+        <div class="stat-tile-value" style="color:var(--dev-amber);">
+            {% if stats.fraud_percentage != None %}{{ stats.fraud_percentage|floatformat:2 }}{% else %}{{ stats.fraud_rate|default:0|floatformat:2 }}{% endif %}%
+        </div>
+    </div>
+</div>
+ 
+{% if not is_trained %}
+ 
+<!-- ── NOT TRAINED ──────────────────────────────────────── -->
+<div class="dev-card anim-2">
+    <div class="dev-card-header">
+        <div class="dev-card-title">
+            <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+            Train Fraud Detection Models
+        </div>
+    </div>
+    <div class="dev-card-body">
+        <div class="ready-panel">
+            <div class="ready-icon-wrap">
+                <i class="bi bi-cpu"></i>
+            </div>
+            <div class="ready-title">Ready to Train</div>
+            <p class="ready-sub">
+                The system will train Logistic Regression, Random Forest, XGBoost, and Neural Network (MLP) models,
+                then automatically select the best one based on F1 score.
+            </p>
+ 
+            <div class="checklist-grid">
+                <div>
+                    <div class="checklist-section-label">Models</div>
+                    <div class="checklist-item"><i class="bi bi-check-circle-fill"></i> Logistic Regression</div>
+                    <div class="checklist-item"><i class="bi bi-check-circle-fill"></i> Random Forest</div>
+                    <div class="checklist-item"><i class="bi bi-check-circle-fill"></i> XGBoost</div>
+                    <div class="checklist-item"><i class="bi bi-check-circle-fill"></i> Neural Network (MLP)</div>
+                </div>
+                <div>
+                    <div class="checklist-section-label">Metrics</div>
+                    <div class="checklist-item"><i class="bi bi-check-circle-fill"></i> Accuracy</div>
+                    <div class="checklist-item"><i class="bi bi-check-circle-fill"></i> Precision &amp; Recall</div>
+                    <div class="checklist-item"><i class="bi bi-check-circle-fill"></i> F1 Score</div>
+                    <div class="checklist-item"><i class="bi bi-check-circle-fill"></i> Confusion Matrix</div>
+                </div>
+            </div>
+ 
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit" class="dev-btn dev-btn-primary" style="font-size:0.85rem; padding:0.65rem 1.75rem;">
+                    <i class="bi bi-play-fill"></i> Start Training
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+ 
+{% else %}
+ 
+<!-- ── TRAINED ──────────────────────────────────────────── -->
+<div class="results-layout">
+ 
+    <!-- LEFT: Tables + Chart -->
+    <div>
+ 
+        <!-- Model Comparison -->
+        <div class="dev-card anim-2" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Model Comparison
+                </div>
+                <span style="font-size:0.62rem; color:var(--dev-cyan); letter-spacing:0.06em;">
+                    <i class="bi bi-star-fill" style="font-size:0.55rem;"></i> {{ best_model }}
+                </span>
+            </div>
+            <div class="dev-card-body" style="padding:0; overflow-x:auto;">
+                <table class="model-table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Accuracy</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1 Score</th>
+                            <th>AUC</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for model_name, scores in model_scores.items %}
+                        <tr {% if model_name == best_model %}class="best-row"{% endif %}>
+                            <td>
+                                <span style="color:{% if model_name == best_model %}var(--dev-cyan){% else %}var(--dev-text){% endif %};">
+                                    {{ model_name }}
+                                </span>
+                                {% if model_name == best_model %}
+                                    <span class="best-badge">best</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ scores.accuracy }}</td>
+                            <td>{{ scores.precision }}</td>
+                            <td>{{ scores.recall }}</td>
+                            <td>
+                                {% if model_name == best_model %}
+                                    <strong style="color:var(--dev-cyan);">{{ scores.f1_score }}</strong>
+                                {% else %}
+                                    {{ scores.f1_score }}
+                                {% endif %}
+                            </td>
+                            <td>{{ scores.auc_score|default:"—" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+ 
+        <!-- Feature Importance -->
+        <div class="dev-card anim-3">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                    Top 10 Feature Importance
+                </div>
+            </div>
+            <div class="dev-card-body">
+                {% for feature in feature_importance|slice:":10" %}
+                <div class="fi-row">
+                    <div class="fi-name" title="{{ feature.feature }}">{{ feature.feature }}</div>
+                    <div class="fi-track">
+                        <div class="fi-fill"
+                             style="width: {% widthratio feature.importance feature_importance.0.importance 100 %}%;"></div>
+                    </div>
+                    <div class="fi-score">{{ feature.importance|floatformat:4 }}</div>
+                </div>
+                {% empty %}
+                <p style="font-size:0.73rem; color:var(--dev-muted);">Feature importance not available.</p>
+                {% endfor %}
+            </div>
+        </div>
+ 
+    </div>
+ 
+    <!-- RIGHT: Best model metrics + Actions -->
+    <div class="anim-3">
+ 
+        <!-- Best model metrics -->
+        {% for model_name, scores in model_scores.items %}
+        {% if model_name == best_model %}
+        <div class="dev-card" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                    Best Model Metrics
+                </div>
+            </div>
+            <div class="dev-card-body" style="padding:0.75rem;">
+                <div class="metric-tile">
+                    <span class="metric-tile-label">Accuracy</span>
+                    <span class="metric-tile-value">{{ scores.accuracy }}</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="metric-tile-label">Precision</span>
+                    <span class="metric-tile-value">{{ scores.precision }}</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="metric-tile-label">Recall</span>
+                    <span class="metric-tile-value">{{ scores.recall }}</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="metric-tile-label">F1 Score</span>
+                    <span class="metric-tile-value">{{ scores.f1_score }}</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="metric-tile-label">AUC Score</span>
+                    <span class="metric-tile-value">{{ scores.auc_score|default:"—" }}</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+ 
+        <!-- Actions -->
+        <div class="dev-card anim-4">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Actions
+                </div>
+            </div>
+            <div class="dev-card-body" style="display:flex; flex-direction:column; gap:0.5rem;">
+                <a href="{% url 'fraud_app:dashboard' %}" class="dev-btn dev-btn-primary" style="justify-content:center;">
+                    <i class="bi bi-graph-up"></i> View Dashboard
+                </a>
+                <a href="{% url 'fraud_app:predict' %}" class="dev-btn dev-btn-ghost" style="justify-content:center;">
+                    <i class="bi bi-cpu"></i> Make Prediction
+                </a>
+                <a href="{% url 'fraud_app:download_model' %}" class="dev-btn dev-btn-ghost" style="justify-content:center;">
+                    <i class="bi bi-download"></i> Download Model
+                </a>
+            </div>
+        </div>
+ 
+    </div>
+</div>
+ 
+{% endif %}
+ 
+{% endblock %}

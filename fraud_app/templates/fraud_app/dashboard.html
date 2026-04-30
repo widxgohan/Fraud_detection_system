@@ -1,0 +1,768 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Model Dashboard - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── KPI strip ────────────────────────────────────────── */
+    .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        animation: fadeUp 0.35s ease 0.05s both;
+    }
+ 
+    .stat-chip {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+ 
+    .stat-chip::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 2px;
+    }
+ 
+    .stat-chip.cyan::before   { background: var(--dev-cyan); }
+    .stat-chip.red::before    { background: var(--dev-red); }
+    .stat-chip.green::before  { background: var(--dev-green); }
+    .stat-chip.amber::before  { background: var(--dev-amber); }
+ 
+    .stat-chip:hover { border-color: var(--dev-border-bright); }
+ 
+    .stat-chip-label {
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.4rem;
+    }
+ 
+    .stat-chip-value {
+        font-family: var(--dev-sans);
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+ 
+    .stat-chip.cyan  .stat-chip-value { color: var(--dev-cyan); }
+    .stat-chip.red   .stat-chip-value { color: var(--dev-red); }
+    .stat-chip.green .stat-chip-value { color: var(--dev-green); }
+    .stat-chip.amber .stat-chip-value { color: var(--dev-amber); }
+ 
+    /* ── Threshold info banner ────────────────────────────── */
+    .threshold-banner {
+        background: rgba(56,189,248,0.05);
+        border: 1px solid rgba(56,189,248,0.18);
+        border-left: 3px solid var(--dev-cyan);
+        border-radius: 6px;
+        padding: 0.75rem 1.1rem;
+        margin-bottom: 1.25rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        animation: fadeUp 0.35s ease both;
+    }
+ 
+    .threshold-banner i { color: var(--dev-cyan); font-size: 0.9rem; margin-top: 0.05rem; flex-shrink: 0; }
+ 
+    .threshold-banner-text { font-size: 0.73rem; color: var(--dev-muted); line-height: 1.6; }
+    .threshold-banner-text strong { color: var(--dev-cyan); }
+ 
+    /* ── Best model badge ─────────────────────────────────── */
+    .best-badge {
+        font-family: var(--dev-mono);
+        font-size: 0.58rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.5rem;
+        border-radius: 3px;
+        background: rgba(167,139,250,0.12);
+        color: var(--dev-purple);
+        border: 1px solid rgba(167,139,250,0.25);
+        margin-left: 0.5rem;
+        font-weight: 600;
+    }
+ 
+    /* ── Chart panels ─────────────────────────────────────── */
+    .charts-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+ 
+    .chart-panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        transition: border-color 0.2s;
+        animation: fadeUp 0.35s ease 0.1s both;
+    }
+ 
+    .chart-panel:hover { border-color: var(--dev-border-bright); }
+ 
+    .chart-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.8rem 1.15rem;
+        border-bottom: 1px solid var(--dev-border);
+        background: rgba(56,189,248,0.025);
+    }
+ 
+    .chart-panel-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.7rem;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        font-weight: 500;
+    }
+ 
+    .chart-panel-sub {
+        font-size: 0.62rem;
+        color: var(--dev-muted);
+        letter-spacing: 0.05em;
+    }
+ 
+    .chart-panel-body { padding: 1rem; }
+ 
+    .chart-container { position: relative; height: 320px; }
+    .chart-container-tall { position: relative; height: 480px; }
+ 
+    /* ── Expand button ────────────────────────────────────── */
+    .chart-wrapper { position: relative; }
+ 
+    .expand-btn {
+        position: absolute;
+        top: 0; right: 0;
+        z-index: 10;
+        width: 28px; height: 28px;
+        background: rgba(56,189,248,0.08);
+        border: 1px solid rgba(56,189,248,0.2);
+        border-radius: 4px;
+        color: var(--dev-cyan);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        transition: all 0.15s;
+    }
+ 
+    .expand-btn:hover {
+        background: rgba(56,189,248,0.18);
+        border-color: var(--dev-cyan);
+    }
+ 
+    /* ── Metrics table ────────────────────────────────────── */
+    .metrics-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+ 
+    .metrics-table thead tr { border-bottom: 1px solid var(--dev-border); }
+ 
+    .metrics-table th {
+        padding: 0.55rem 0.85rem;
+        font-size: 0.61rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        font-weight: 500;
+        white-space: nowrap;
+        text-align: left;
+    }
+ 
+    .metrics-table td {
+        padding: 0.6rem 0.85rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+    }
+ 
+    .metrics-table tbody tr:last-child td { border-bottom: none; }
+    .metrics-table tbody tr:hover td { background: rgba(56,189,248,0.03); }
+ 
+    .metrics-table .best-row td { background: rgba(167,139,250,0.04); }
+ 
+    .val-green  { color: var(--dev-green); font-weight: 600; }
+    .val-cyan   { color: var(--dev-cyan);  font-weight: 600; }
+    .val-muted  { color: var(--dev-muted); }
+ 
+    /* ── Fullscreen modal ─────────────────────────────────── */
+    .fullscreen-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0,0,0,0.9);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        align-items: center;
+        justify-content: center;
+    }
+ 
+    .fullscreen-modal.active {
+        display: flex;
+        animation: fadeUp 0.25s ease both;
+    }
+ 
+    .fullscreen-content {
+        position: relative;
+        width: 92%;
+        max-width: 1300px;
+        height: 86vh;
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border-bright);
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+ 
+    .fullscreen-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+    }
+ 
+    .fullscreen-title {
+        font-size: 0.72rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+ 
+    .fullscreen-close {
+        background: rgba(248,113,113,0.1);
+        border: 1px solid rgba(248,113,113,0.25);
+        color: var(--dev-red);
+        width: 30px; height: 30px;
+        border-radius: 5px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        transition: all 0.15s;
+        line-height: 1;
+    }
+ 
+    .fullscreen-close:hover {
+        background: rgba(248,113,113,0.2);
+        border-color: var(--dev-red);
+    }
+ 
+    .fullscreen-chart-container { flex: 1; position: relative; min-height: 0; }
+ 
+    /* ── CTA ──────────────────────────────────────────────── */
+    .cta-row {
+        text-align: center;
+        padding: 1.5rem 0;
+        animation: fadeUp 0.35s ease 0.2s both;
+    }
+ 
+    @media (max-width: 900px) {
+        .stat-strip { grid-template-columns: repeat(2, 1fr); }
+        .charts-grid-2 { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; animation: fadeUp 0.35s ease both;">
+    <div>
+        <div class="dev-page-label">// model analytics</div>
+        <h1 class="dev-page-title">Model <span>Dashboard</span>
+            {% if threshold %}
+            <span class="best-badge" style="font-size:0.7rem; vertical-align:middle;">Threshold: {{ threshold }}</span>
+            {% endif %}
+        </h1>
+        <p class="dev-page-subtitle">Comprehensive fraud detection model performance analysis</p>
+    </div>
+    <a href="{% url 'fraud_app:predict' %}" class="dev-btn dev-btn-primary">
+        <i class="bi bi-search"></i> Make a Prediction
+    </a>
+</div>
+ 
+<!-- Threshold Banner -->
+<div class="threshold-banner">
+    <i class="bi bi-info-circle"></i>
+    <p class="threshold-banner-text">
+        Using a threshold of <strong>0.2 (20%)</strong> instead of the default 0.5.
+        This lower threshold catches more fraud cases (higher recall) which is critical for fraud detection,
+        even at the cost of some false positives. The optimal threshold was determined based on
+        class imbalance in your dataset.
+    </p>
+</div>
+ 
+<!-- KPI Strip -->
+<div class="stat-strip">
+    <div class="stat-chip cyan">
+        <div class="stat-chip-label">Total Transactions</div>
+        <div class="stat-chip-value">{{ stats.total_transactions|default:stats.total_samples|default:0 }}</div>
+    </div>
+    <div class="stat-chip red">
+        <div class="stat-chip-label">Fraudulent</div>
+        <div class="stat-chip-value">{{ stats.total_frauds|default:0 }}</div>
+    </div>
+    <div class="stat-chip green">
+        <div class="stat-chip-label">Legitimate</div>
+        <div class="stat-chip-value">{{ stats.total_non_frauds|default:0 }}</div>
+    </div>
+    <div class="stat-chip amber">
+        <div class="stat-chip-label">Fraud Rate</div>
+        <div class="stat-chip-value">
+            {% if stats.fraud_percentage != None %}{{ stats.fraud_percentage|floatformat:2 }}{% else %}{{ stats.fraud_rate|default:0|floatformat:2 }}{% endif %}%
+        </div>
+    </div>
+</div>
+ 
+<!-- Model Comparison Chart -->
+<div class="chart-panel" style="margin-bottom:1rem; animation-delay:0.08s;">
+    <div class="chart-panel-header">
+        <div class="chart-panel-title">
+            <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+            Model Performance Comparison
+        </div>
+        <span class="chart-panel-sub">All Models</span>
+    </div>
+    <div class="chart-panel-body">
+        <div class="chart-wrapper">
+            <button class="expand-btn" onclick="openFullscreen('modelComparisonModal')" title="Expand">
+                <i class="bi bi-arrows-fullscreen"></i>
+            </button>
+            <div class="chart-container">
+                <canvas id="modelComparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+ 
+<!-- ROC + PR Charts -->
+<div class="charts-grid-2">
+    <div class="chart-panel">
+        <div class="chart-panel-header">
+            <div class="chart-panel-title">
+                <span class="dev-card-title-dot" style="background:var(--dev-green);"></span>
+                ROC Curve
+            </div>
+            <span class="chart-panel-sub">All Models</span>
+        </div>
+        <div class="chart-panel-body">
+            <div class="chart-wrapper">
+                <button class="expand-btn" onclick="openFullscreen('rocCurveModal')" title="Expand">
+                    <i class="bi bi-arrows-fullscreen"></i>
+                </button>
+                <div class="chart-container">
+                    <canvas id="rocCurveChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+ 
+    <div class="chart-panel">
+        <div class="chart-panel-header">
+            <div class="chart-panel-title">
+                <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                Precision-Recall Curve
+            </div>
+            <span class="chart-panel-sub">All Models</span>
+        </div>
+        <div class="chart-panel-body">
+            <div class="chart-wrapper">
+                <button class="expand-btn" onclick="openFullscreen('prCurveModal')" title="Expand">
+                    <i class="bi bi-arrows-fullscreen"></i>
+                </button>
+                <div class="chart-container">
+                    <canvas id="prCurveChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+ 
+<!-- Feature Importance -->
+<div class="chart-panel" style="margin-bottom:1.25rem; animation-delay:0.15s;">
+    <div class="chart-panel-header">
+        <div class="chart-panel-title">
+            <span class="dev-card-title-dot" style="background:var(--dev-purple);"></span>
+            Feature Importance
+        </div>
+        <span class="chart-panel-sub">Top 10 Features</span>
+    </div>
+    <div class="chart-panel-body">
+        <div class="chart-wrapper">
+            <button class="expand-btn" onclick="openFullscreen('featureImportanceModal')" title="Expand">
+                <i class="bi bi-arrows-fullscreen"></i>
+            </button>
+            <div class="chart-container-tall">
+                <canvas id="featureImportanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+ 
+<!-- Metrics Table -->
+<div class="chart-panel" style="margin-bottom:1.5rem; animation-delay:0.18s;">
+    <div class="chart-panel-header">
+        <div class="chart-panel-title">
+            <span class="dev-card-title-dot" style="background:var(--dev-red);"></span>
+            Detailed Model Metrics
+        </div>
+        <span class="chart-panel-sub">Threshold: {{ threshold|default:"0.2" }}</span>
+    </div>
+    <div style="overflow-x:auto;">
+        <table class="metrics-table">
+            <thead>
+                <tr>
+                    <th>Model</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>F1 Score</th>
+                    <th>ROC AUC</th>
+                    <th>PR AUC</th>
+                    <th>Avg Precision</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for model_name, scores in model_scores.items %}
+                <tr {% if model_name == best_model %}class="best-row"{% endif %}>
+                    <td>
+                        {% if model_name == best_model %}
+                            <i class="bi bi-star-fill" style="color:var(--dev-amber); margin-right:0.4rem;"></i>
+                        {% endif %}
+                        {{ model_name }}
+                        {% if model_name == best_model %}
+                            <span class="best-badge">Best</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ scores.precision }}</td>
+                    <td {% if model_name == best_model %}class="val-green"{% endif %}>{{ scores.recall }}</td>
+                    <td {% if model_name == best_model %}class="val-cyan"{% endif %}>{{ scores.f1_score }}</td>
+                    <td>{{ scores.auc_score|default:"N/A" }}</td>
+                    <td>{% if scores.pr_auc %}<strong>{{ scores.pr_auc }}</strong>{% else %}<span class="val-muted">N/A</span>{% endif %}</td>
+                    <td>{{ scores.average_precision|default:"N/A" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+ 
+<!-- CTA -->
+<div class="cta-row">
+    <a href="{% url 'fraud_app:predict' %}" class="dev-btn dev-btn-primary dev-btn-lg">
+        <i class="bi bi-search"></i> Make a Prediction
+    </a>
+</div>
+ 
+<!-- ── Fullscreen Modals ──────────────────────────────────── -->
+{% for modal_id, icon, label in modals %}{% endfor %}
+ 
+<div id="modelComparisonModal" class="fullscreen-modal" onclick="closeFullscreen(event,'modelComparisonModal')">
+    <div class="fullscreen-content" onclick="event.stopPropagation()">
+        <div class="fullscreen-header">
+            <div class="fullscreen-title"><span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span> Model Performance Comparison</div>
+            <button class="fullscreen-close" onclick="closeFullscreenModal('modelComparisonModal')"><i class="bi bi-x"></i></button>
+        </div>
+        <div class="fullscreen-chart-container"><canvas id="modelComparisonChartFull"></canvas></div>
+    </div>
+</div>
+ 
+<div id="rocCurveModal" class="fullscreen-modal" onclick="closeFullscreen(event,'rocCurveModal')">
+    <div class="fullscreen-content" onclick="event.stopPropagation()">
+        <div class="fullscreen-header">
+            <div class="fullscreen-title"><span class="dev-card-title-dot" style="background:var(--dev-green);"></span> ROC Curve — All Models</div>
+            <button class="fullscreen-close" onclick="closeFullscreenModal('rocCurveModal')"><i class="bi bi-x"></i></button>
+        </div>
+        <div class="fullscreen-chart-container"><canvas id="rocCurveChartFull"></canvas></div>
+    </div>
+</div>
+ 
+<div id="prCurveModal" class="fullscreen-modal" onclick="closeFullscreen(event,'prCurveModal')">
+    <div class="fullscreen-content" onclick="event.stopPropagation()">
+        <div class="fullscreen-header">
+            <div class="fullscreen-title"><span class="dev-card-title-dot" style="background:var(--dev-amber);"></span> Precision-Recall Curve — All Models</div>
+            <button class="fullscreen-close" onclick="closeFullscreenModal('prCurveModal')"><i class="bi bi-x"></i></button>
+        </div>
+        <div class="fullscreen-chart-container"><canvas id="prCurveChartFull"></canvas></div>
+    </div>
+</div>
+ 
+<div id="featureImportanceModal" class="fullscreen-modal" onclick="closeFullscreen(event,'featureImportanceModal')">
+    <div class="fullscreen-content" onclick="event.stopPropagation()">
+        <div class="fullscreen-header">
+            <div class="fullscreen-title"><span class="dev-card-title-dot" style="background:var(--dev-purple);"></span> Feature Importance</div>
+            <button class="fullscreen-close" onclick="closeFullscreenModal('featureImportanceModal')"><i class="bi bi-x"></i></button>
+        </div>
+        <div class="fullscreen-chart-container"><canvas id="featureImportanceChartFull"></canvas></div>
+    </div>
+</div>
+ 
+{% endblock %}
+ 
+{% block extra_js %}
+<script>
+    const chartData      = {{ chart_data|safe }};
+    const bestModel      = "{{ best_model }}";
+    const currentThreshold = {{ threshold|default:"0.2" }};
+ 
+    // ── Chart.js global defaults ───────────────────────── //
+    Chart.defaults.color       = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(56,189,248,0.07)';
+    Chart.defaults.font.family = "'JetBrains Mono', monospace";
+    Chart.defaults.font.size   = 11;
+    Chart.defaults.devicePixelRatio = window.devicePixelRatio || 2;
+ 
+    const modelColors = {
+        'Logistic Regression': { border: '#38bdf8', bg: 'rgba(56,189,248,0.08)' },
+        'Random Forest':       { border: '#4ade80', bg: 'rgba(74,222,128,0.08)' },
+        'XGBoost':             { border: '#a78bfa', bg: 'rgba(167,139,250,0.08)' },
+        'Neural Network':      { border: '#fbbf24', bg: 'rgba(251,191,36,0.08)' }
+    };
+ 
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        parsing: false,
+        normalized: true,
+        animation: false,
+        transitions: { active: { animation: { duration: 0 } }, resize: { animation: { duration: 0 } } },
+        plugins: {
+            legend: { labels: { color: '#94a3b8', font: { size: 11, family: "'JetBrains Mono', monospace" }, padding: 14 } },
+            tooltip: {
+                backgroundColor: '#111827',
+                titleColor: '#e2e8f0',
+                bodyColor: '#94a3b8',
+                borderColor: 'rgba(56,189,248,0.2)',
+                borderWidth: 1,
+                padding: 10,
+                cornerRadius: 6
+            }
+        },
+        scales: {
+            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(56,189,248,0.05)' } },
+            y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(56,189,248,0.05)' }, beginAtZero: true }
+        }
+    };
+ 
+    function prepareCanvas(id) {
+        const canvas = document.getElementById(id);
+        if (!canvas) return null;
+        const dpr  = window.devicePixelRatio || 2;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+            canvas.width  = rect.width  * dpr;
+            canvas.height = rect.height * dpr;
+            canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        return canvas;
+    }
+ 
+    function showNoData(id, msg) {
+        const canvas = document.getElementById(id);
+        if (!canvas) return null;
+        const wrap = canvas.closest('.chart-container, .chart-container-tall, .fullscreen-chart-container');
+        if (wrap) wrap.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:0.72rem;color:var(--dev-muted);">${msg}</div>`;
+        return null;
+    }
+ 
+    function getCurveEntries(curves, fallback, xKey, yKey) {
+        if (curves && typeof curves === 'object' && Object.keys(curves).length > 0)
+            return Object.entries(curves);
+        if (fallback && Array.isArray(fallback[xKey]) && Array.isArray(fallback[yKey]))
+            return [[bestModel || 'Model', fallback]];
+        return [];
+    }
+ 
+    function toXY(xs, ys) {
+        if (!Array.isArray(xs) || !Array.isArray(ys)) return [];
+        const pts = [];
+        for (let i = 0; i < Math.min(xs.length, ys.length); i++) {
+            const x = Number(xs[i]), y = Number(ys[i]);
+            if (Number.isFinite(x) && Number.isFinite(y)) pts.push({ x, y });
+        }
+        return pts;
+    }
+ 
+    // ── Model Comparison ──────────────────────────────── //
+    function createModelComparisonChart(id) {
+        if (!chartData.model_comparison) return showNoData(id, 'Model comparison data unavailable.');
+        const d   = chartData.model_comparison;
+        const ctx = prepareCanvas(id);
+        if (!ctx) return null;
+        const barColors = ['rgba(56,189,248,0.75)', 'rgba(167,139,250,0.75)', 'rgba(248,113,113,0.75)', 'rgba(74,222,128,0.75)', 'rgba(251,191,36,0.75)'];
+        return new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: d.models || [],
+                datasets: (d.metrics || []).map((m, i) => ({
+                    label: m.replace('_', ' ').toUpperCase(),
+                    data: (d.data && d.data[m]) || [],
+                    backgroundColor: barColors[i] || barColors[0],
+                    borderColor: barColors[i] || barColors[0],
+                    borderRadius: 4,
+                    borderSkipped: false,
+                    barThickness: 28
+                }))
+            },
+            options: {
+                ...commonOptions,
+                parsing: true,
+                plugins: { ...commonOptions.plugins, legend: { ...commonOptions.plugins.legend, position: 'top' } },
+                scales: {
+                    x: { ticks: { color: '#64748b' }, grid: { display: false } },
+                    y: { beginAtZero: true, max: 1.1, ticks: { color: '#64748b' }, grid: { color: 'rgba(56,189,248,0.05)' },
+                         title: { display: true, text: 'Score', color: '#64748b', font: { size: 10 } } }
+                }
+            }
+        });
+    }
+ 
+    // ── ROC Curve ─────────────────────────────────────── //
+    function createROCCurveChart(id) {
+        const ctx      = prepareCanvas(id);
+        if (!ctx) return null;
+        const entries  = getCurveEntries(chartData.all_roc_curves, chartData.roc_curve, 'fpr', 'tpr');
+        if (!entries.length) return showNoData(id, 'ROC curve data unavailable.');
+        const datasets = [];
+        entries.forEach(([name, data]) => {
+            const pts = toXY(data.fpr, data.tpr);
+            if (!pts.length) return;
+            const c = modelColors[name] || { border: '#94a3b8', bg: 'rgba(148,163,184,0.08)' };
+            datasets.push({ label: data.auc ? `${name} (AUC ${Number(data.auc).toFixed(3)})` : name,
+                data: pts, borderColor: c.border, backgroundColor: c.bg,
+                fill: false, tension: 0.2, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 });
+        });
+        datasets.push({ label: 'Random', data: [{x:0,y:0},{x:1,y:1}],
+            borderColor: '#475569', borderDash: [6,4], fill: false, tension: 0,
+            borderWidth: 1.5, pointRadius: 0 });
+        if (datasets.length <= 1) return showNoData(id, 'ROC data is empty.');
+        return new Chart(ctx, {
+            type: 'line', data: { datasets },
+            options: { ...commonOptions, plugins: { ...commonOptions.plugins, legend: { ...commonOptions.plugins.legend, position: 'top' } },
+                scales: {
+                    x: { type: 'linear', min: 0, max: 1, title: { display: true, text: 'False Positive Rate', color: '#64748b', font: { size: 10 } }, ticks: { color: '#64748b' }, grid: { color: 'rgba(56,189,248,0.05)' } },
+                    y: { min: 0, max: 1.05, title: { display: true, text: 'True Positive Rate', color: '#64748b', font: { size: 10 } }, ticks: { color: '#64748b' }, grid: { color: 'rgba(56,189,248,0.05)' } }
+                }
+            }
+        });
+    }
+ 
+    // ── PR Curve ──────────────────────────────────────── //
+    function createPRCurveChart(id) {
+        const ctx     = prepareCanvas(id);
+        if (!ctx) return null;
+        const entries = getCurveEntries(chartData.all_pr_curves, chartData.pr_curve, 'recall', 'precision');
+        if (!entries.length) return showNoData(id, 'Precision-recall data unavailable.');
+        const datasets = [];
+        entries.forEach(([name, data]) => {
+            const pts = toXY(data.recall, data.precision);
+            if (!pts.length) return;
+            const c = modelColors[name] || { border: '#94a3b8', bg: 'rgba(148,163,184,0.08)' };
+            datasets.push({ label: name, data: pts, borderColor: c.border, backgroundColor: c.bg,
+                fill: false, tension: 0.2, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 });
+        });
+        if (!datasets.length) return showNoData(id, 'PR data is empty.');
+        return new Chart(ctx, {
+            type: 'line', data: { datasets },
+            options: { ...commonOptions, plugins: { ...commonOptions.plugins, legend: { ...commonOptions.plugins.legend, position: 'top' } },
+                scales: {
+                    x: { type: 'linear', min: 0, max: 1, title: { display: true, text: 'Recall', color: '#64748b', font: { size: 10 } }, ticks: { color: '#64748b' }, grid: { color: 'rgba(56,189,248,0.05)' } },
+                    y: { min: 0, max: 1.05, title: { display: true, text: 'Precision', color: '#64748b', font: { size: 10 } }, ticks: { color: '#64748b' }, grid: { color: 'rgba(56,189,248,0.05)' } }
+                }
+            }
+        });
+    }
+ 
+    // ── Feature Importance ────────────────────────────── //
+    function createFeatureImportanceChart(id) {
+        if (!chartData.feature_importance) return showNoData(id, 'Feature importance unavailable.');
+        const f = chartData.feature_importance.features   || [];
+        const v = chartData.feature_importance.importances || [];
+        if (!f.length) return showNoData(id, 'Feature importance is empty.');
+        const ctx = prepareCanvas(id);
+        if (!ctx) return null;
+        return new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: f,
+                datasets: [{ label: 'Importance Score', data: v,
+                    backgroundColor: 'rgba(56,189,248,0.65)', borderColor: '#38bdf8',
+                    borderWidth: 1, borderRadius: 4, borderSkipped: false,
+                    barPercentage: 0.72, categoryPercentage: 0.72 }]
+            },
+            options: {
+                ...commonOptions, parsing: true, indexAxis: 'y',
+                layout: { padding: { left: 8, right: 20, top: 4, bottom: 8 } },
+                plugins: { legend: { display: false }, tooltip: { ...commonOptions.plugins.tooltip,
+                    callbacks: { label: (c) => ` Importance: ${Number(c.raw||0).toFixed(4)}` } } },
+                scales: {
+                    x: { beginAtZero: true, title: { display: true, text: 'Importance', color: '#64748b', font: { size: 10 } }, ticks: { color: '#64748b' }, grid: { color: 'rgba(56,189,248,0.05)' } },
+                    y: { ticks: { color: '#94a3b8', font: { size: 10, weight: '500' }, autoSkip: false, padding: 6,
+                        callback: (v, i, ticks) => { const l = ticks[i]?.label || ''; return l.length > 26 ? l.slice(0,23)+'...' : l; } },
+                        grid: { display: false } }
+                }
+            }
+        });
+    }
+ 
+    // ── Init ──────────────────────────────────────────── //
+    document.addEventListener('DOMContentLoaded', () => {
+        createModelComparisonChart('modelComparisonChart');
+        createROCCurveChart('rocCurveChart');
+        createPRCurveChart('prCurveChart');
+        createFeatureImportanceChart('featureImportanceChart');
+ 
+        createModelComparisonChart('modelComparisonChartFull');
+        createROCCurveChart('rocCurveChartFull');
+        createPRCurveChart('prCurveChartFull');
+        createFeatureImportanceChart('featureImportanceChartFull');
+    });
+ 
+    // ── Fullscreen helpers ─────────────────────────────── //
+    function openFullscreen(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+    }
+ 
+    function closeFullscreenModal(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+ 
+    function closeFullscreen(e, id) {
+        if (e.target.classList.contains('fullscreen-modal')) closeFullscreenModal(id);
+    }
+ 
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            const active = document.querySelector('.fullscreen-modal.active');
+            if (active) { active.classList.remove('active'); document.body.style.overflow = ''; }
+        }
+    });
+</script>
+{% endblock %}

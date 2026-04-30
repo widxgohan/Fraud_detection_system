@@ -1,0 +1,175 @@
+/* =============================================
+   STAT CARDS
+   ============================================= */
+   .stat-card {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(99, 102, 241, 0.2);
+}
+
+.stat-value {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.2;
+    margin-bottom: 0.4rem;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.fraud-indicator {
+    color: var(--fraud-red) !important;
+}
+
+.safe-indicator {
+    color: var(--safe-green) !important;
+}
+
+/* =============================================
+   CHART CONTAINERS
+   ============================================= */
+.chart-container {
+    position: relative;
+    width: 100%;
+    height: 320px;
+}
+
+/* =============================================
+   TABLES
+   ============================================= */
+.table-dark {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text-primary);
+    --bs-table-border-color: var(--border-color);
+    --bs-table-hover-bg: var(--bg-card-hover);
+    --bs-table-hover-color: #ffffff;
+}
+
+.table-dark thead th {
+    color: var(--accent-primary);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 2px solid var(--border-color);
+    padding: 0.9rem 1rem;
+}
+
+.table-dark tbody td {
+    color: var(--text-primary);
+    padding: 0.85rem 1rem;
+    border-color: var(--border-color);
+    vertical-align: middle;
+}
+
+/* =============================================
+   BADGES
+   ============================================= */
+.badge-high   { background: rgba(255,71,87,0.2);  color: #ff4757; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; }
+.badge-medium { background: rgba(255,193,7,0.2);  color: #ffc107; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; }
+.badge-low    { background: rgba(46,213,115,0.2); color: #2ed573; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; }
+
+/* =============================================
+   RISK INDICATORS
+   ============================================= */
+.risk-HIGH   { color: var(--fraud-red); font-weight: 700; }
+.risk-MEDIUM { color: #ffc107;          font-weight: 700; }
+.risk-LOW    { color: var(--safe-green); font-weight: 700; }
+
+/* =============================================
+   FORMS
+   ============================================= */
+.form-check-input:checked {
+    background-color: var(--accent-primary);
+    border-color: var(--accent-primary);
+}
+
+.form-control::placeholder,
+.form-select option {
+    color: var(--text-secondary);
+}
+
+/* =============================================
+   PAGINATION
+   ============================================= */
+.pagination .page-link {
+    background-color: var(--bg-card);
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+}
+
+.pagination .page-link:hover {
+    background-color: var(--bg-card-hover);
+    border-color: var(--accent-primary);
+    color: #ffffff;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: #ffffff;
+}
+
+/* =============================================
+   DROPDOWN MENUS
+   ============================================= */
+.dropdown-item {
+    color: var(--text-primary) !important;
+}
+
+.dropdown-item:hover {
+    background-color: var(--bg-card-hover) !important;
+    color: #ffffff !important;
+}
+
+/* =============================================
+   ALERTS / MESSAGES
+   ============================================= */
+.alert {
+    border-radius: 10px;
+    border: 1px solid transparent;
+}
+
+.alert-success {
+    background-color: rgba(46, 213, 115, 0.12);
+    border-color: rgba(46, 213, 115, 0.3);
+    color: var(--safe-green);
+}
+
+.alert-danger {
+    background-color: rgba(255, 71, 87, 0.12);
+    border-color: rgba(255, 71, 87, 0.3);
+    color: var(--fraud-red);
+}
+
+.alert-warning {
+    background-color: rgba(255, 193, 7, 0.12);
+    border-color: rgba(255, 193, 7, 0.3);
+    color: #ffc107;
+}
+
+.alert-info {
+    background-color: rgba(99, 102, 241, 0.12);
+    border-color: rgba(99, 102, 241, 0.3);
+    color: var(--accent-primary);
+}
+
+/* =============================================
+   SCROLLBAR
+   ============================================= */
+::-webkit-scrollbar       { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-dark); }
+::-webkit-scrollbar-thumb { background: var(--accent-primary); border-radius: 4px; }

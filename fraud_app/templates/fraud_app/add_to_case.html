@@ -1,0 +1,268 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Add to Case - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap');
+ 
+    :root {
+        --dev-bg: #080b14;
+        --dev-surface: #0d1220;
+        --dev-card: #111827;
+        --dev-border: rgba(56, 189, 248, 0.12);
+        --dev-border-bright: rgba(56, 189, 248, 0.35);
+        --dev-cyan: #38bdf8;
+        --dev-cyan-dim: rgba(56, 189, 248, 0.08);
+        --dev-green: #4ade80;
+        --dev-red: #f87171;
+        --dev-amber: #fbbf24;
+        --dev-purple: #a78bfa;
+        --dev-text: #e2e8f0;
+        --dev-muted: #64748b;
+        --dev-mono: 'JetBrains Mono', monospace;
+        --dev-sans: 'Syne', sans-serif;
+    }
+ 
+    .dev-wrapper {
+        font-family: var(--dev-mono);
+        min-height: 100vh;
+        padding: 2rem 1.5rem;
+        position: relative;
+    }
+ 
+    .dev-wrapper::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+    }
+ 
+    .dev-wrapper > * { position: relative; z-index: 1; }
+ 
+    .dev-header {
+        margin-bottom: 2.5rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--dev-border);
+        animation: fadeUp 0.4s ease both;
+    }
+ 
+    .dev-label {
+        font-family: var(--dev-mono);
+        font-size: 0.65rem;
+        letter-spacing: 0.2em;
+        color: var(--dev-cyan);
+        text-transform: uppercase;
+        margin-bottom: 0.4rem;
+        opacity: 0.8;
+    }
+ 
+    .dev-title {
+        font-family: var(--dev-sans);
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--dev-text);
+        margin: 0;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+ 
+    .dev-title span { color: var(--dev-cyan); }
+ 
+    .dev-subtitle {
+        font-size: 0.75rem;
+        color: var(--dev-muted);
+        margin-top: 0.4rem;
+        font-family: var(--dev-mono);
+    }
+ 
+    .panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        max-width: 560px;
+        margin: 0 auto;
+        animation: fadeUp 0.4s ease 0.1s both;
+        transition: border-color 0.2s;
+    }
+ 
+    .panel:hover { border-color: var(--dev-border-bright); }
+ 
+    .panel-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid var(--dev-border);
+        background: rgba(56, 189, 248, 0.03);
+    }
+ 
+    .panel-title-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--dev-cyan);
+        animation: pulse-dot 2s infinite;
+        flex-shrink: 0;
+    }
+ 
+    .panel-title {
+        font-size: 0.7rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        font-weight: 500;
+    }
+ 
+    .panel-body { padding: 1.5rem; }
+ 
+    .dev-form-group { margin-bottom: 1.25rem; }
+ 
+    .dev-label-field {
+        display: block;
+        font-size: 0.65rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.5rem;
+    }
+ 
+    .dev-select {
+        width: 100%;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        padding: 0.65rem 1rem;
+        color: var(--dev-text);
+        font-family: var(--dev-mono);
+        font-size: 0.8rem;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.9rem center;
+        cursor: pointer;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        outline: none;
+    }
+ 
+    .dev-select:focus {
+        border-color: rgba(56, 189, 248, 0.4);
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.06);
+    }
+ 
+    .dev-select option {
+        background: var(--dev-card);
+        color: var(--dev-text);
+    }
+ 
+    .dev-actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--dev-border);
+    }
+ 
+    .dev-btn {
+        font-family: var(--dev-mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        padding: 0.55rem 1.1rem;
+        border-radius: 6px;
+        border: 1px solid;
+        cursor: pointer;
+        transition: all 0.15s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+ 
+    .dev-btn-primary {
+        background: rgba(56, 189, 248, 0.1);
+        color: var(--dev-cyan);
+        border-color: rgba(56, 189, 248, 0.3);
+    }
+ 
+    .dev-btn-primary:hover {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: var(--dev-cyan);
+        color: var(--dev-cyan);
+        text-decoration: none;
+    }
+ 
+    .dev-btn-ghost {
+        background: transparent;
+        color: var(--dev-muted);
+        border-color: var(--dev-border);
+    }
+ 
+    .dev-btn-ghost:hover {
+        background: rgba(255,255,255,0.04);
+        color: var(--dev-text);
+        border-color: rgba(255,255,255,0.15);
+        text-decoration: none;
+    }
+ 
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.8); }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+<div class="dev-wrapper">
+ 
+    <div class="dev-header">
+        <div class="dev-label">// case management</div>
+        <h1 class="dev-title">Add to <span>Case</span></h1>
+        <p class="dev-subtitle">txn: {{ transaction.transaction_id }}</p>
+    </div>
+ 
+    <div class="panel">
+        <div class="panel-header">
+            <span class="panel-title-dot"></span>
+            <span class="panel-title">Select Case</span>
+        </div>
+        <div class="panel-body">
+            <form method="POST">
+                {% csrf_token %}
+                <div class="dev-form-group">
+                    <label class="dev-label-field">Case</label>
+                    <select class="dev-select" name="case_id" required>
+                        <option value="" selected disabled>-- select a case --</option>
+                        {% for case in cases %}
+                        <option value="{{ case.case_id }}">{{ case.case_id }} — {{ case.title }}</option>
+                        {% empty %}
+                        <option value="" disabled>No cases available</option>
+                        {% endfor %}
+                    </select>
+                </div>
+ 
+                <div class="dev-actions">
+                    <button type="submit" class="dev-btn dev-btn-primary">
+                        <i class="bi bi-folder-plus"></i> Add to Case
+                    </button>
+                    <a href="{% url 'fraud_app:transaction_detail' transaction.transaction_id %}" class="dev-btn dev-btn-ghost">
+                        <i class="bi bi-x"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+ 
+</div>
+{% endblock %}

@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FraudGuard{% endblock %}</title>
+ 
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+ 
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'fraud_app/css/main.css' %}">
+ 
+    <style>
+        :root {
+            --dev-bg:           #080b14;
+            --dev-surface:      #0d1220;
+            --dev-card:         #111827;
+            --dev-border:       rgba(56, 189, 248, 0.12);
+            --dev-border-bright:rgba(56, 189, 248, 0.35);
+            --dev-cyan:         #38bdf8;
+            --dev-cyan-dim:     rgba(56, 189, 248, 0.08);
+            --dev-green:        #4ade80;
+            --dev-green-dim:    rgba(74, 222, 128, 0.08);
+            --dev-red:          #f87171;
+            --dev-red-dim:      rgba(248, 113, 113, 0.08);
+            --dev-amber:        #fbbf24;
+            --dev-amber-dim:    rgba(251, 191, 36, 0.08);
+            --dev-purple:       #a78bfa;
+            --dev-text:         #e2e8f0;
+            --dev-muted:        #64748b;
+            --dev-mono:         'JetBrains Mono', monospace;
+            --dev-sans:         'Syne', sans-serif;
+        }
+ 
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+        html { scroll-behavior: smooth; }
+ 
+        body {
+            background-color: var(--dev-bg);
+            color: var(--dev-text);
+            font-family: var(--dev-mono);
+            min-height: 100vh;
+            position: relative;
+        }
+ 
+        /* Grid background texture */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(56,189,248,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56,189,248,0.025) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+ 
+        /* ─── NAVBAR ─────────────────────────────────────────── */
+        .dev-navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(8, 11, 20, 0.92);
+            border-bottom: 1px solid var(--dev-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 0 1.5rem;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+ 
+        .dev-navbar-inner {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+ 
+        /* Brand */
+        .dev-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            flex-shrink: 0;
+            margin-right: 2rem;
+        }
+ 
+        .dev-brand-icon {
+            width: 28px;
+            height: 28px;
+            border: 1.5px solid var(--dev-cyan);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--dev-cyan);
+            font-size: 0.85rem;
+        }
+ 
+        .dev-brand-text {
+            font-family: var(--dev-sans);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--dev-text);
+            letter-spacing: -0.01em;
+        }
+ 
+        .dev-brand-text span { color: var(--dev-cyan); }
+ 
+        /* Nav links */
+        .dev-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.1rem;
+            list-style: none;
+            flex: 1;
+        }
+ 
+        .dev-nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-family: var(--dev-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--dev-muted);
+            text-decoration: none;
+            padding: 0.4rem 0.75rem;
+            border-radius: 5px;
+            border: 1px solid transparent;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+ 
+        .dev-nav-link:hover {
+            color: var(--dev-text);
+            background: rgba(56, 189, 248, 0.05);
+            border-color: var(--dev-border);
+            text-decoration: none;
+        }
+ 
+        .dev-nav-link.active {
+            color: var(--dev-cyan);
+            background: rgba(56, 189, 248, 0.08);
+            border-color: rgba(56, 189, 248, 0.2);
+        }
+ 
+        .dev-nav-link i { font-size: 0.8rem; }
+ 
+        /* User dropdown */
+        .dev-user-area {
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+ 
+        .dev-user-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--dev-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.06em;
+            color: var(--dev-muted);
+            background: transparent;
+            border: 1px solid var(--dev-border);
+            border-radius: 5px;
+            padding: 0.35rem 0.75rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+ 
+        .dev-user-btn:hover {
+            color: var(--dev-text);
+            border-color: rgba(56, 189, 248, 0.25);
+            background: rgba(56, 189, 248, 0.05);
+            text-decoration: none;
+        }
+ 
+        .dev-user-btn::after {
+            content: '';
+            display: inline-block;
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 4px solid currentColor;
+            margin-left: 0.2rem;
+            opacity: 0.6;
+        }
+ 
+        /* Dropdown menu */
+        .dev-dropdown-menu {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 6px);
+            background: var(--dev-card);
+            border: 1px solid var(--dev-border-bright);
+            border-radius: 8px;
+            padding: 0.4rem;
+            min-width: 180px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 100;
+        }
+ 
+        .dev-dropdown-menu.show { display: block; }
+ 
+        .dev-dropdown-divider {
+            height: 1px;
+            background: var(--dev-border);
+            margin: 0.3rem 0;
+        }
+ 
+        .dev-dropdown-label {
+            font-size: 0.62rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--dev-muted);
+            padding: 0.35rem 0.65rem;
+            display: block;
+        }
+ 
+        .dev-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.72rem;
+            color: var(--dev-text);
+            padding: 0.45rem 0.65rem;
+            border-radius: 5px;
+            text-decoration: none;
+            transition: all 0.12s;
+        }
+ 
+        .dev-dropdown-item:hover {
+            background: rgba(56, 189, 248, 0.08);
+            color: var(--dev-cyan);
+            text-decoration: none;
+        }
+ 
+        .dev-dropdown-item.danger { color: var(--dev-red); }
+        .dev-dropdown-item.danger:hover { background: var(--dev-red-dim); color: var(--dev-red); }
+ 
+        /* Hamburger toggle (mobile) */
+        .dev-nav-toggle {
+            display: none;
+            background: transparent;
+            border: 1px solid var(--dev-border);
+            border-radius: 5px;
+            color: var(--dev-muted);
+            padding: 0.35rem 0.55rem;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-left: auto;
+        }
+ 
+        /* ─── ALERTS ─────────────────────────────────────────── */
+        .dev-alert {
+            font-family: var(--dev-mono);
+            font-size: 0.75rem;
+            padding: 0.65rem 1rem;
+            border-radius: 6px;
+            border-left: 3px solid;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
+            position: relative;
+        }
+ 
+        .dev-alert-success {
+            background: var(--dev-green-dim);
+            border-color: var(--dev-green);
+            color: var(--dev-green);
+        }
+ 
+        .dev-alert-danger, .dev-alert-error {
+            background: var(--dev-red-dim);
+            border-color: var(--dev-red);
+            color: var(--dev-red);
+        }
+ 
+        .dev-alert-warning {
+            background: var(--dev-amber-dim);
+            border-color: var(--dev-amber);
+            color: var(--dev-amber);
+        }
+ 
+        .dev-alert-info {
+            background: var(--dev-cyan-dim);
+            border-color: var(--dev-cyan);
+            color: var(--dev-cyan);
+        }
+ 
+        .dev-alert-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: inherit;
+            opacity: 0.6;
+            cursor: pointer;
+            font-size: 0.8rem;
+            padding: 0;
+            line-height: 1;
+            transition: opacity 0.15s;
+        }
+ 
+        .dev-alert-close:hover { opacity: 1; }
+ 
+        /* ─── MAIN LAYOUT ────────────────────────────────────── */
+        .dev-main {
+            position: relative;
+            z-index: 1;
+            min-height: calc(100vh - 56px);
+            padding: 0;
+        }
+ 
+        .dev-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+ 
+        /* ─── FOOTER ─────────────────────────────────────────── */
+        .dev-footer {
+            position: relative;
+            z-index: 1;
+            border-top: 1px solid var(--dev-border);
+            background: var(--dev-surface);
+            padding: 1rem 1.5rem;
+        }
+ 
+        .dev-footer-inner {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--dev-muted);
+        }
+ 
+        .dev-footer-inner i { color: var(--dev-cyan); opacity: 0.6; }
+ 
+        /* ─── SHARED COMPONENT TOKENS ────────────────────────── */
+ 
+        /* Cards / Panels */
+        .dev-card {
+            background: var(--dev-card);
+            border: 1px solid var(--dev-border);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+ 
+        .dev-card:hover { border-color: var(--dev-border-bright); }
+ 
+        .dev-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.85rem 1.25rem;
+            border-bottom: 1px solid var(--dev-border);
+            background: rgba(56, 189, 248, 0.025);
+        }
+ 
+        .dev-card-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.7rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--dev-cyan);
+            font-weight: 500;
+        }
+ 
+        .dev-card-title-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse-dot 2s infinite;
+            flex-shrink: 0;
+        }
+ 
+        .dev-card-body { padding: 1.25rem; }
+ 
+        /* Buttons */
+        .dev-btn {
+            font-family: var(--dev-mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: 1px solid;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            white-space: nowrap;
+            background: transparent;
+        }
+ 
+        .dev-btn-primary {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--dev-cyan);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+ 
+        .dev-btn-primary:hover {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: var(--dev-cyan);
+            color: var(--dev-cyan);
+            text-decoration: none;
+        }
+ 
+        .dev-btn-ghost {
+            background: transparent;
+            color: var(--dev-muted);
+            border-color: var(--dev-border);
+        }
+ 
+        .dev-btn-ghost:hover {
+            background: rgba(255,255,255,0.04);
+            color: var(--dev-text);
+            border-color: rgba(255,255,255,0.15);
+            text-decoration: none;
+        }
+ 
+        .dev-btn-danger {
+            background: rgba(248, 113, 113, 0.1);
+            color: var(--dev-red);
+            border-color: rgba(248, 113, 113, 0.3);
+        }
+ 
+        .dev-btn-danger:hover {
+            background: rgba(248, 113, 113, 0.2);
+            border-color: var(--dev-red);
+            color: var(--dev-red);
+            text-decoration: none;
+        }
+ 
+        .dev-btn-success {
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--dev-green);
+            border-color: rgba(74, 222, 128, 0.3);
+        }
+ 
+        .dev-btn-success:hover {
+            background: rgba(74, 222, 128, 0.2);
+            border-color: var(--dev-green);
+            color: var(--dev-green);
+            text-decoration: none;
+        }
+ 
+        .dev-btn-warning {
+            background: rgba(251, 191, 36, 0.1);
+            color: var(--dev-amber);
+            border-color: rgba(251, 191, 36, 0.3);
+        }
+ 
+        .dev-btn-warning:hover {
+            background: rgba(251, 191, 36, 0.2);
+            border-color: var(--dev-amber);
+            color: var(--dev-amber);
+            text-decoration: none;
+        }
+ 
+        .dev-btn-info {
+            background: rgba(167, 139, 250, 0.1);
+            color: var(--dev-purple);
+            border-color: rgba(167, 139, 250, 0.3);
+        }
+ 
+        .dev-btn-info:hover {
+            background: rgba(167, 139, 250, 0.2);
+            border-color: var(--dev-purple);
+            color: var(--dev-purple);
+            text-decoration: none;
+        }
+ 
+        .dev-btn-sm { padding: 0.3rem 0.65rem; font-size: 0.67rem; }
+        .dev-btn-lg { padding: 0.65rem 1.4rem; font-size: 0.8rem; }
+ 
+        /* Form controls */
+        .dev-select, .dev-input, .dev-textarea {
+            width: 100%;
+            background: var(--dev-surface);
+            border: 1px solid var(--dev-border);
+            border-radius: 6px;
+            padding: 0.55rem 0.85rem;
+            color: var(--dev-text);
+            font-family: var(--dev-mono);
+            font-size: 0.75rem;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+ 
+        .dev-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            cursor: pointer;
+        }
+ 
+        .dev-select:focus, .dev-input:focus, .dev-textarea:focus {
+            border-color: rgba(56, 189, 248, 0.4);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.06);
+        }
+ 
+        .dev-select option { background: var(--dev-card); color: var(--dev-text); }
+        .dev-input::placeholder, .dev-textarea::placeholder { color: var(--dev-muted); }
+ 
+        .dev-input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.5) sepia(1) saturate(0.5) hue-rotate(180deg);
+            cursor: pointer;
+        }
+ 
+        .dev-label {
+            display: block;
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--dev-muted);
+            margin-bottom: 0.4rem;
+        }
+ 
+        /* Tables */
+        .dev-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        .dev-table thead tr { border-bottom: 1px solid var(--dev-border); }
+        .dev-table th {
+            padding: 0.6rem 0.9rem;
+            text-align: left;
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--dev-muted);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .dev-table td {
+            padding: 0.65rem 0.9rem;
+            color: var(--dev-text);
+            border-bottom: 1px solid rgba(56,189,248,0.04);
+            vertical-align: middle;
+        }
+        .dev-table tbody tr:last-child td { border-bottom: none; }
+        .dev-table tbody tr:hover td { background: rgba(56,189,248,0.03); }
+        .dev-table input[type="checkbox"] {
+            accent-color: var(--dev-cyan);
+            width: 14px; height: 14px; cursor: pointer;
+        }
+ 
+        /* Badges */
+        .dev-badge {
+            font-size: 0.6rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0.25rem 0.55rem;
+            border-radius: 3px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+ 
+        .badge-cyan    { background: var(--dev-cyan-dim);             color: var(--dev-cyan);   border: 1px solid rgba(56,189,248,0.2); }
+        .badge-green   { background: var(--dev-green-dim);            color: var(--dev-green);  border: 1px solid rgba(74,222,128,0.25); }
+        .badge-red     { background: var(--dev-red-dim);              color: var(--dev-red);    border: 1px solid rgba(248,113,113,0.25); }
+        .badge-amber   { background: var(--dev-amber-dim);            color: var(--dev-amber);  border: 1px solid rgba(251,191,36,0.25); }
+        .badge-purple  { background: rgba(167,139,250,0.08);          color: var(--dev-purple); border: 1px solid rgba(167,139,250,0.2); }
+ 
+        /* Pagination */
+        .dev-pagination { display: flex; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
+        .dev-pagination .page-item .page-link {
+            background: transparent;
+            border: 1px solid var(--dev-border);
+            color: var(--dev-muted);
+            font-size: 0.7rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            font-family: var(--dev-mono);
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+        .dev-pagination .page-item.active .page-link {
+            background: rgba(56,189,248,0.15);
+            border-color: rgba(56,189,248,0.4);
+            color: var(--dev-cyan);
+        }
+        .dev-pagination .page-item .page-link:hover {
+            background: rgba(56,189,248,0.08);
+            border-color: rgba(56,189,248,0.25);
+            color: var(--dev-text);
+        }
+ 
+        /* Page header */
+        .dev-page-header {
+            margin-bottom: 2rem;
+            animation: fadeUp 0.4s ease both;
+        }
+ 
+        .dev-page-label {
+            font-size: 0.65rem;
+            letter-spacing: 0.2em;
+            color: var(--dev-cyan);
+            text-transform: uppercase;
+            margin-bottom: 0.4rem;
+            opacity: 0.8;
+        }
+ 
+        .dev-page-title {
+            font-family: var(--dev-sans);
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--dev-text);
+            margin: 0;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+ 
+        .dev-page-title span { color: var(--dev-cyan); }
+ 
+        .dev-page-subtitle {
+            font-size: 0.75rem;
+            color: var(--dev-muted);
+            margin-top: 0.4rem;
+        }
+ 
+        /* Empty state */
+        .dev-empty {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: var(--dev-muted);
+            font-size: 0.78rem;
+        }
+ 
+        .dev-empty i {
+            display: block;
+            font-size: 2rem;
+            margin-bottom: 0.75rem;
+            opacity: 0.3;
+        }
+ 
+        .dev-empty h3 {
+            font-family: var(--dev-sans);
+            font-size: 1rem;
+            color: var(--dev-text);
+            margin-bottom: 0.5rem;
+        }
+ 
+        /* Animations */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+ 
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.4; transform: scale(0.8); }
+        }
+ 
+        /* Bootstrap overrides — neutralise conflicting defaults */
+        .container, .container-fluid { max-width: 100%; padding: 0; }
+        a { color: inherit; }
+ 
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .dev-nav { display: none; flex-direction: column; gap: 0.25rem; }
+            .dev-nav.open { display: flex; }
+            .dev-nav-toggle { display: flex; }
+            .dev-navbar-inner { flex-wrap: wrap; padding: 0.5rem 0; }
+            .dev-nav { width: 100%; padding: 0.5rem 0; }
+        }
+    </style>
+ 
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+ 
+    <!-- ─── Navigation ──────────────────────────────────────── -->
+    <nav class="dev-navbar">
+        <div class="dev-navbar-inner">
+ 
+            <!-- Brand -->
+            <a class="dev-brand" href="{% url 'fraud_app:index' %}">
+                <span class="dev-brand-icon"><i class="bi bi-shield-check"></i></span>
+                <span class="dev-brand-text">Fraud<span>Guard</span></span>
+            </a>
+ 
+            <!-- Mobile toggle -->
+            <button class="dev-nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <i class="bi bi-list"></i>
+            </button>
+ 
+            {% if user.is_authenticated %}
+ 
+                <!-- Nav links -->
+                <ul class="dev-nav" id="dev-nav">
+                    {% if user.profile.role != 'admin' %}
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'fraud_alerts' %}active{% endif %}"
+                           href="{% url 'fraud_app:fraud_alerts' %}">
+                            <i class="bi bi-exclamation-triangle"></i>Alerts
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'transactions' %}active{% endif %}"
+                           href="{% url 'fraud_app:transactions' %}">
+                            <i class="bi bi-receipt"></i>Transactions
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'analyst_live' %}active{% endif %}"
+                           href="{% url 'fraud_app:analyst_live' %}">
+                            <i class="bi bi-broadcast-pin"></i>Live
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'analyst_upload' %}active{% endif %}"
+                           href="{% url 'fraud_app:analyst_upload' %}">
+                            <i class="bi bi-upload"></i>Upload
+                        </a>
+                    </li>
+                    {% endif %}
+ 
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'cases' %}active{% endif %}"
+                           href="{% url 'fraud_app:cases' %}">
+                            <i class="bi bi-folder2-open"></i>Cases
+                        </a>
+                    </li>
+ 
+                    {% if user.profile.role == 'admin' %}
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'developer_dashboard' %}active{% endif %}"
+                           href="{% url 'fraud_app:developer_dashboard' %}">
+                            <i class="bi bi-hdd-stack"></i>Developer
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'upload' %}active{% endif %}"
+                           href="{% url 'fraud_app:upload' %}">
+                            <i class="bi bi-upload"></i>Upload
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'train' %}active{% endif %}"
+                           href="{% url 'fraud_app:train' %}">
+                            <i class="bi bi-gear"></i>Train
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                           href="{% url 'fraud_app:dashboard' %}">
+                            <i class="bi bi-graph-up"></i>Model Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dev-nav-link {% if request.resolver_match.url_name == 'audit_trail' %}active{% endif %}"
+                           href="{% url 'fraud_app:audit_trail' %}">
+                            <i class="bi bi-journal-text"></i>Audit
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+ 
+                <!-- User dropdown -->
+                <div class="dev-user-area" style="position:relative;">
+                    <button class="dev-user-btn" id="user-dropdown-toggle">
+                        <i class="bi bi-person-circle"></i>
+                        {{ user.username }}
+                    </button>
+                    <div class="dev-dropdown-menu" id="user-dropdown-menu">
+                        <span class="dev-dropdown-label">{{ user.profile.get_role_display }}</span>
+                        <div class="dev-dropdown-divider"></div>
+                        <a class="dev-dropdown-item danger" href="{% url 'fraud_app:logout' %}">
+                            <i class="bi bi-box-arrow-right"></i>Logout
+                        </a>
+                    </div>
+                </div>
+ 
+            {% else %}
+                <ul class="dev-nav" id="dev-nav" style="margin-left:auto;">
+                    <li>
+                        <a class="dev-nav-link" href="{% url 'fraud_app:login' %}">
+                            <i class="bi bi-box-arrow-in-right"></i>Login
+                        </a>
+                    </li>
+                </ul>
+            {% endif %}
+ 
+        </div>
+    </nav>
+ 
+    <!-- ─── Main ─────────────────────────────────────────────── -->
+    <main class="dev-main">
+        <div class="dev-container">
+ 
+            <!-- Flash messages -->
+            {% if messages %}
+                <div style="margin-bottom:1.25rem;">
+                    {% for message in messages %}
+                        <div class="dev-alert dev-alert-{{ message.tags }}" role="alert">
+                            {% if message.tags == 'success' %}<i class="bi bi-check-circle"></i>
+                            {% elif message.tags == 'error' or message.tags == 'danger' %}<i class="bi bi-x-circle"></i>
+                            {% elif message.tags == 'warning' %}<i class="bi bi-exclamation-triangle"></i>
+                            {% else %}<i class="bi bi-info-circle"></i>{% endif %}
+                            {{ message }}
+                            <button class="dev-alert-close" onclick="this.parentElement.remove()" aria-label="Close">
+                                <i class="bi bi-x"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+ 
+            {% block content %}{% endblock %}
+ 
+        </div>
+    </main>
+ 
+    <!-- ─── Footer ───────────────────────────────────────────── -->
+    <footer class="dev-footer">
+        <div class="dev-footer-inner">
+            <i class="bi bi-shield-check"></i>
+            FraudGuard &mdash; Transaction Fraud Detection System
+        </div>
+    </footer>
+ 
+    <!-- Bootstrap JS (for any legacy components) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+ 
+    <script>
+        // Mobile nav toggle
+        const navToggle = document.getElementById('nav-toggle');
+        const devNav    = document.getElementById('dev-nav');
+        if (navToggle && devNav) {
+            navToggle.addEventListener('click', () => devNav.classList.toggle('open'));
+        }
+ 
+        // User dropdown toggle
+        const userToggle = document.getElementById('user-dropdown-toggle');
+        const userMenu   = document.getElementById('user-dropdown-menu');
+        if (userToggle && userMenu) {
+            userToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                userMenu.classList.toggle('show');
+            });
+            document.addEventListener('click', () => userMenu.classList.remove('show'));
+        }
+    </script>
+ 
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

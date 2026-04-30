@@ -1,0 +1,367 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Predict Fraud - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── Layout ───────────────────────────────────────────── */
+    .predict-layout {
+        display: grid;
+        grid-template-columns: 1fr 260px;
+        gap: 1rem;
+        align-items: start;
+    }
+ 
+    /* ── Form grid ────────────────────────────────────────── */
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.9rem 1.1rem;
+    }
+ 
+    .form-grid .span-2 {
+        grid-column: span 2;
+    }
+ 
+    /* ── Section divider ──────────────────────────────────── */
+    .form-section-label {
+        font-size: 0.58rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        opacity: 0.7;
+        margin-bottom: 0.75rem;
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+ 
+    .form-section-label::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: rgba(56,189,248,0.12);
+    }
+ 
+    /* ── Input groups ─────────────────────────────────────── */
+    .input-group-dev {
+        position: relative;
+    }
+ 
+    .input-group-dev .dev-input-icon {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.72rem;
+        color: var(--dev-muted);
+        pointer-events: none;
+    }
+ 
+    .input-group-dev .dev-input {
+        padding-right: 2rem;
+    }
+ 
+    /* ── Tip list ─────────────────────────────────────────── */
+    .tip-list {
+        list-style: none;
+        padding: 0; margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+    }
+ 
+    .tip-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        font-size: 0.72rem;
+        color: var(--dev-muted);
+        line-height: 1.55;
+    }
+ 
+    .tip-list li::before {
+        content: '//';
+        color: var(--dev-cyan);
+        font-size: 0.62rem;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+        opacity: 0.6;
+    }
+ 
+    /* ── Risk legend ──────────────────────────────────────── */
+    .risk-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+ 
+    .risk-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.68rem;
+        color: var(--dev-muted);
+    }
+ 
+    .risk-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+ 
+    @media (max-width: 860px) {
+        .predict-layout { grid-template-columns: 1fr; }
+        .form-grid { grid-template-columns: 1fr; }
+        .form-grid .span-2 { grid-column: span 1; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="margin-bottom:1.5rem;">
+    <a href="{% url 'fraud_app:index' %}" class="dev-btn dev-btn-ghost dev-btn-sm" style="margin-bottom:0.75rem; display:inline-flex;">
+        <i class="bi bi-arrow-left"></i> Back to Home
+    </a>
+    <div class="dev-page-label">// ml inference</div>
+    <h1 class="dev-page-title">Transaction <span>Analysis</span></h1>
+    <p class="dev-page-subtitle">Enter transaction details to run fraud prediction</p>
+</div>
+ 
+<div class="predict-layout">
+ 
+    <!-- ── MAIN FORM ──────────────────────────────────────── -->
+    <div class="dev-card anim-2">
+        <div class="dev-card-header">
+            <div class="dev-card-title">
+                <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                Transaction Details
+            </div>
+        </div>
+        <div class="dev-card-body">
+            <form method="POST">
+                {% csrf_token %}
+ 
+                <!-- Core -->
+                <div class="form-section-label">core fields</div>
+                <div class="form-grid" style="margin-bottom:1.25rem;">
+ 
+                    <div>
+                        <label class="dev-label">Transaction Amount <span style="color:var(--dev-red);">*</span></label>
+                        <div class="input-group-dev">
+                            <input type="number" name="amount" class="dev-input" step="0.01" min="0" required
+                                   placeholder="150.00">
+                            <span class="dev-input-icon">$</span>
+                        </div>
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Hour of Transaction (0–23) <span style="color:var(--dev-red);">*</span></label>
+                        <div class="input-group-dev">
+                            <input type="number" name="time" class="dev-input" min="0" max="23" required
+                                   placeholder="14">
+                            <span class="dev-input-icon">h</span>
+                        </div>
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Day of Week</label>
+                        <select name="day_of_week" class="dev-select">
+                            <option value="0">Monday</option>
+                            <option value="1">Tuesday</option>
+                            <option value="2">Wednesday</option>
+                            <option value="3">Thursday</option>
+                            <option value="4">Friday</option>
+                            <option value="5">Saturday</option>
+                            <option value="6">Sunday</option>
+                        </select>
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Transaction Type</label>
+                        <select name="transaction_type" class="dev-select">
+                            <option value="purchase">Purchase</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="withdrawal">Withdrawal</option>
+                            <option value="payment">Payment</option>
+                        </select>
+                    </div>
+ 
+                </div>
+ 
+                <!-- Context -->
+                <div class="form-section-label">context</div>
+                <div class="form-grid" style="margin-bottom:1.25rem;">
+ 
+                    <div>
+                        <label class="dev-label">Merchant Category</label>
+                        <select name="merchant_category" class="dev-select">
+                            <option value="retail">Retail</option>
+                            <option value="online">Online</option>
+                            <option value="restaurant">Restaurant</option>
+                            <option value="travel">Travel</option>
+                            <option value="groceries">Groceries</option>
+                        </select>
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Location Risk</label>
+                        <select name="location_risk" class="dev-select">
+                            <option value="low">Low Risk</option>
+                            <option value="medium">Medium Risk</option>
+                            <option value="high">High Risk</option>
+                        </select>
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Device Type</label>
+                        <select name="device_type" class="dev-select">
+                            <option value="mobile">Mobile</option>
+                            <option value="desktop">Desktop</option>
+                            <option value="tablet">Tablet</option>
+                        </select>
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Distance from Home</label>
+                        <div class="input-group-dev">
+                            <input type="number" name="distance_from_home" class="dev-input" step="0.01" min="0"
+                                   placeholder="25.00">
+                            <span class="dev-input-icon">km</span>
+                        </div>
+                    </div>
+ 
+                </div>
+ 
+                <!-- Account -->
+                <div class="form-section-label">account history</div>
+                <div class="form-grid" style="margin-bottom:1.25rem;">
+ 
+                    <div>
+                        <label class="dev-label">Account Age</label>
+                        <div class="input-group-dev">
+                            <input type="number" name="account_age_days" class="dev-input" min="1"
+                                   placeholder="365">
+                            <span class="dev-input-icon">d</span>
+                        </div>
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Monthly Transaction Frequency</label>
+                        <input type="number" name="transaction_frequency" class="dev-input" min="1"
+                               placeholder="10">
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Average Transaction Amount</label>
+                        <div class="input-group-dev">
+                            <input type="number" name="avg_transaction_amount" class="dev-input" step="0.01" min="0"
+                                   placeholder="100.00">
+                            <span class="dev-input-icon">$</span>
+                        </div>
+                    </div>
+ 
+                </div>
+ 
+                <!-- Flags -->
+                <div class="form-section-label">flags</div>
+                <div class="form-grid" style="margin-bottom:1.5rem;">
+ 
+                    <div>
+                        <label class="dev-label">Foreign Transaction?</label>
+                        <select name="is_foreign_transaction" class="dev-select">
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+ 
+                    <div>
+                        <label class="dev-label">Night Transaction?</label>
+                        <select name="is_night_transaction" class="dev-select">
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+ 
+                </div>
+ 
+                <!-- Submit -->
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="submit" class="dev-btn dev-btn-primary">
+                        <i class="bi bi-cpu"></i> Analyze Transaction
+                    </button>
+                    <a href="{% url 'fraud_app:index' %}" class="dev-btn dev-btn-ghost">
+                        <i class="bi bi-x"></i> Cancel
+                    </a>
+                </div>
+ 
+            </form>
+        </div>
+    </div>
+ 
+    <!-- ── SIDEBAR ────────────────────────────────────────── -->
+    <div class="anim-3">
+ 
+        <!-- Tips -->
+        <div class="dev-card" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                    Tips
+                </div>
+            </div>
+            <div class="dev-card-body">
+                <ul class="tip-list">
+                    <li>Higher amounts increase fraud probability significantly.</li>
+                    <li>Foreign transactions carry elevated fraud rates.</li>
+                    <li>Night transactions (11 PM – 5 AM) are higher risk.</li>
+                    <li>High-risk locations are a strong fraud indicator.</li>
+                    <li>New accounts with large amounts are suspicious.</li>
+                </ul>
+            </div>
+        </div>
+ 
+        <!-- Risk legend -->
+        <div class="dev-card">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Risk Levels
+                </div>
+            </div>
+            <div class="dev-card-body">
+                <div class="risk-legend">
+                    <div class="risk-legend-item">
+                        <span class="risk-dot" style="background:var(--dev-green); box-shadow:0 0 4px var(--dev-green);"></span>
+                        <span><strong style="color:var(--dev-green);">Low</strong> — score below 40%</span>
+                    </div>
+                    <div class="risk-legend-item">
+                        <span class="risk-dot" style="background:var(--dev-amber); box-shadow:0 0 4px var(--dev-amber);"></span>
+                        <span><strong style="color:var(--dev-amber);">Medium</strong> — score 40–69%</span>
+                    </div>
+                    <div class="risk-legend-item">
+                        <span class="risk-dot" style="background:var(--dev-red); box-shadow:0 0 4px var(--dev-red);"></span>
+                        <span><strong style="color:var(--dev-red);">High</strong> — score 70%+</span>
+                    </div>
+                </div>
+                <p style="font-size:0.65rem; color:var(--dev-muted); margin-top:0.9rem; line-height:1.55;">
+                    Scores are probabilities output by the active ML model. Results are advisory — always verify high-risk flags manually.
+                </p>
+            </div>
+        </div>
+ 
+    </div>
+ 
+</div>
+ 
+{% endblock %}

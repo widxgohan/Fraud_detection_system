@@ -1,0 +1,494 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Upload Data - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── Layout ───────────────────────────────────────────── */
+    .upload-layout {
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 1rem;
+        align-items: start;
+    }
+ 
+    /* ── Drop zone ────────────────────────────────────────── */
+    .drop-zone {
+        border: 1px dashed rgba(56,189,248,0.25);
+        border-radius: 6px;
+        background: rgba(56,189,248,0.03);
+        padding: 2rem 1.5rem;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+        position: relative;
+    }
+ 
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+        border-color: rgba(56,189,248,0.5);
+        background: rgba(56,189,248,0.06);
+    }
+ 
+    .drop-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+    }
+ 
+    .drop-icon {
+        font-size: 1.6rem;
+        color: var(--dev-cyan);
+        opacity: 0.6;
+        margin-bottom: 0.6rem;
+    }
+ 
+    .drop-title {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--dev-text);
+        margin-bottom: 0.25rem;
+    }
+ 
+    .drop-sub {
+        font-size: 0.65rem;
+        color: var(--dev-muted);
+    }
+ 
+    .drop-filename {
+        display: none;
+        margin-top: 0.75rem;
+        font-size: 0.68rem;
+        color: var(--dev-cyan);
+        letter-spacing: 0.03em;
+    }
+ 
+    /* ── Sample data toggle ───────────────────────────────── */
+    .sample-toggle {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.85rem 1rem;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+    }
+ 
+    .sample-toggle:hover { border-color: rgba(56,189,248,0.3); }
+ 
+    .sample-toggle input[type="checkbox"] {
+        accent-color: var(--dev-cyan);
+        width: 14px; height: 14px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+ 
+    .sample-toggle-label {
+        font-size: 0.73rem;
+        color: var(--dev-text);
+        font-weight: 500;
+        cursor: pointer;
+    }
+ 
+    .sample-toggle-sub {
+        font-size: 0.62rem;
+        color: var(--dev-muted);
+        margin-top: 0.1rem;
+    }
+ 
+    /* ── Divider ──────────────────────────────────────────── */
+    .or-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: var(--dev-muted);
+        font-size: 0.6rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin: 1rem 0;
+    }
+ 
+    .or-divider::before,
+    .or-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: rgba(56,189,248,0.08);
+    }
+ 
+    /* ── Reuse dataset buttons ────────────────────────────── */
+    .reuse-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.68rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 4px;
+        border: 1px solid rgba(56,189,248,0.25);
+        background: rgba(56,189,248,0.06);
+        color: var(--dev-cyan);
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+        white-space: nowrap;
+    }
+ 
+    .reuse-btn:hover {
+        border-color: rgba(56,189,248,0.45);
+        background: rgba(56,189,248,0.1);
+    }
+ 
+    .reuse-btn .reuse-rows {
+        color: var(--dev-muted);
+        font-size: 0.6rem;
+    }
+ 
+    /* ── Schema table ─────────────────────────────────────── */
+    .schema-table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+ 
+    .schema-table th {
+        font-size: 0.57rem;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        padding: 0.4rem 0.65rem;
+        border-bottom: 1px solid var(--dev-border);
+        text-align: left;
+    }
+ 
+    .schema-table td {
+        padding: 0.45rem 0.65rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: top;
+    }
+ 
+    .schema-table tbody tr:last-child td { border-bottom: none; }
+ 
+    .schema-table td:first-child {
+        color: var(--dev-cyan);
+        font-size: 0.66rem;
+        white-space: nowrap;
+    }
+ 
+    .schema-table td:nth-child(2) {
+        color: var(--dev-muted);
+        font-size: 0.63rem;
+        white-space: nowrap;
+    }
+ 
+    .schema-table td:last-child {
+        color: var(--dev-muted);
+        font-size: 0.65rem;
+    }
+ 
+    .target-row td { background: rgba(56,189,248,0.03); }
+    .target-row td:first-child { color: var(--dev-amber); }
+ 
+    /* ── Upload overlay ───────────────────────────────────── */
+    .upload-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 8, 20, 0.88);
+        z-index: 10000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(3px);
+    }
+ 
+    .upload-overlay.active { display: flex; }
+ 
+    .upload-overlay-box {
+        background: var(--dev-surface);
+        border: 1px solid rgba(56,189,248,0.2);
+        border-radius: 10px;
+        padding: 2rem 2.5rem;
+        text-align: center;
+        max-width: 380px;
+        width: 90%;
+        box-shadow: 0 0 40px rgba(56,189,248,0.08);
+    }
+ 
+    .upload-spinner {
+        width: 36px; height: 36px;
+        border: 2px solid rgba(56,189,248,0.15);
+        border-top-color: var(--dev-cyan);
+        border-radius: 50%;
+        animation: spin 0.75s linear infinite;
+        margin: 0 auto 1rem;
+    }
+ 
+    @keyframes spin { to { transform: rotate(360deg); } }
+ 
+    .upload-overlay-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--dev-text);
+        margin-bottom: 0.35rem;
+    }
+ 
+    .upload-overlay-msg {
+        font-size: 0.68rem;
+        color: var(--dev-muted);
+    }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+ 
+    @media (max-width: 860px) {
+        .upload-layout { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="margin-bottom:1.5rem;">
+    <a href="{% url 'fraud_app:index' %}" class="dev-btn dev-btn-ghost dev-btn-sm" style="margin-bottom:0.75rem; display:inline-flex;">
+        <i class="bi bi-arrow-left"></i> Back to Home
+    </a>
+    <div class="dev-page-label">// data pipeline</div>
+    <h1 class="dev-page-title">Upload <span>Dataset</span></h1>
+    <p class="dev-page-subtitle">Load a CSV or use sample data to initialize the pipeline</p>
+</div>
+ 
+<div class="upload-layout">
+ 
+    <!-- ── LEFT: Upload form ──────────────────────────────── -->
+    <div>
+ 
+        <!-- Re-use previously uploaded data -->
+        {% if admin_datasets %}
+        <div class="dev-card anim-1" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Re-use Saved Datasets
+                </div>
+            </div>
+            <div class="dev-card-body">
+                <p style="font-size:0.72rem; color:var(--dev-muted); margin-bottom:0.85rem;">
+                    These files are already saved on the server — reload without uploading again.
+                </p>
+                <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                    {% for ds in admin_datasets %}
+                    <form method="POST" action="{% url 'fraud_app:reuse_dataset' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="file_path" value="{{ ds.file.path }}">
+                        <button type="submit" class="reuse-btn">
+                            <i class="bi bi-database" style="font-size:0.65rem;"></i>
+                            {{ ds.name }}
+                            <span class="reuse-rows">({{ ds.row_count }} rows)</span>
+                        </button>
+                    </form>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+ 
+        <!-- Upload form -->
+        <div class="dev-card anim-2">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Data Source
+                </div>
+            </div>
+            <div class="dev-card-body">
+                <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                    {% csrf_token %}
+ 
+                    <!-- Sample data toggle -->
+                    <label class="sample-toggle" style="margin-bottom:1rem;">
+                        <input type="checkbox" id="use_sample_data" name="use_sample_data">
+                        <div>
+                            <div class="sample-toggle-label">Use sample data for demonstration</div>
+                            <div class="sample-toggle-sub">5,000 transactions with realistic fraud patterns</div>
+                        </div>
+                    </label>
+ 
+                    <div class="or-divider">or upload your own</div>
+ 
+                    <!-- Drop zone -->
+                    <div class="drop-zone" id="dropZone" style="margin-bottom:1.25rem;">
+                        <input type="file" name="file" accept=".csv" id="fileInput">
+                        <div class="drop-icon"><i class="bi bi-cloud-upload"></i></div>
+                        <div class="drop-title">Drop your CSV here</div>
+                        <div class="drop-sub">or click to browse files</div>
+                        <div class="drop-filename" id="dropFilename"></div>
+                    </div>
+ 
+                    <!-- Actions -->
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button type="submit" class="dev-btn dev-btn-primary" id="uploadSubmitBtn">
+                            <i class="bi bi-cloud-upload"></i> Load Data
+                        </button>
+                        <a href="{% url 'fraud_app:index' %}" class="dev-btn dev-btn-ghost">
+                            <i class="bi bi-x"></i> Cancel
+                        </a>
+                    </div>
+ 
+                </form>
+            </div>
+        </div>
+ 
+    </div>
+ 
+    <!-- ── RIGHT: Schema reference ────────────────────────── -->
+    <div class="anim-3">
+        <div class="dev-card">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                    Expected Schema
+                </div>
+            </div>
+            <div class="dev-card-body" style="padding:0; overflow-x:auto;">
+                <table class="schema-table">
+                    <thead>
+                        <tr>
+                            <th>Column</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>amount</td><td>numeric</td><td>Transaction amount</td></tr>
+                        <tr><td>time</td><td>0–23</td><td>Hour of transaction</td></tr>
+                        <tr><td>day_of_week</td><td>0–6</td><td>Day of week</td></tr>
+                        <tr><td>transaction_type</td><td>categorical</td><td>Type of transaction</td></tr>
+                        <tr><td>merchant_category</td><td>categorical</td><td>Merchant category</td></tr>
+                        <tr><td>location_risk</td><td>categorical</td><td>Location risk level</td></tr>
+                        <tr><td>device_type</td><td>categorical</td><td>Device used</td></tr>
+                        <tr><td>account_age_days</td><td>numeric</td><td>Account age in days</td></tr>
+                        <tr><td>transaction_frequency</td><td>numeric</td><td>Monthly tx count</td></tr>
+                        <tr><td>avg_transaction_amount</td><td>numeric</td><td>Average tx amount</td></tr>
+                        <tr><td>distance_from_home</td><td>numeric</td><td>Distance (km)</td></tr>
+                        <tr><td>is_foreign_transaction</td><td>0 / 1</td><td>Foreign tx indicator</td></tr>
+                        <tr><td>is_night_transaction</td><td>0 / 1</td><td>Night tx indicator</td></tr>
+                        <tr class="target-row"><td>is_fraud</td><td>0 / 1</td><td>Target variable</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+ 
+</div>
+ 
+<!-- Upload overlay -->
+<div id="uploadOverlay" class="upload-overlay">
+    <div class="upload-overlay-box">
+        <div class="upload-spinner"></div>
+        <div class="upload-overlay-title">Processing Upload</div>
+        <p id="uploadOverlayMessage" class="upload-overlay-msg">Starting…</p>
+    </div>
+</div>
+ 
+{% endblock %}
+ 
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // ── Drop zone file picker ──────────────────────────────
+    const dropZone   = document.getElementById('dropZone');
+    const fileInput  = document.getElementById('fileInput');
+    const dropLabel  = document.getElementById('dropFilename');
+ 
+    if (fileInput) {
+        fileInput.addEventListener('change', function () {
+            if (this.files.length) {
+                dropLabel.textContent = this.files[0].name;
+                dropLabel.style.display = 'block';
+            }
+        });
+    }
+ 
+    if (dropZone) {
+        dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+        dropZone.addEventListener('drop', function (e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                dropLabel.textContent = e.dataTransfer.files[0].name;
+                dropLabel.style.display = 'block';
+            }
+        });
+    }
+ 
+    // ── Overlay helpers ────────────────────────────────────
+    const overlay    = document.getElementById('uploadOverlay');
+    const overlayMsg = document.getElementById('uploadOverlayMessage');
+    const submitBtn  = document.getElementById('uploadSubmitBtn');
+ 
+    function showOverlay(msg) {
+        if (overlayMsg) overlayMsg.textContent = msg || 'Processing…';
+        if (overlay)    overlay.classList.add('active');
+        if (submitBtn)  submitBtn.disabled = true;
+    }
+ 
+    function hideOverlay() {
+        if (overlay)   overlay.classList.remove('active');
+        if (submitBtn) submitBtn.disabled = false;
+    }
+ 
+    // Show overlay on submit
+    const form = document.getElementById('uploadForm');
+    if (form) {
+        form.addEventListener('submit', () => showOverlay('Uploading file…'));
+    }
+ 
+    // ── Polling ────────────────────────────────────────────
+    var hasActiveJob = {% if upload_job and upload_job.status != 'failed' and upload_job.status != 'completed' %}true{% else %}false{% endif %};
+ 
+    if (!hasActiveJob) { hideOverlay(); return; }
+ 
+    showOverlay('{% if upload_job %}{{ upload_job.message|escapejs }}{% else %}Processing…{% endif %}');
+ 
+    var pollFailures = 0;
+ 
+    function poll() {
+        fetch("{% url 'fraud_app:upload_status' %}", {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (data) {
+            pollFailures = 0;
+            if (data.message) overlayMsg.textContent = data.message;
+ 
+            if (!data.completed) { setTimeout(poll, 1500); return; }
+ 
+            if (data.success && data.redirect_url) {
+                overlayMsg.textContent = 'Done! Redirecting…';
+                window.location.href = data.redirect_url;
+                return;
+            }
+ 
+            hideOverlay();
+            window.location.reload();
+        })
+        .catch(function (err) {
+            pollFailures++;
+            if (pollFailures < 10) {
+                setTimeout(poll, Math.min(2000 * pollFailures, 10000));
+            } else {
+                hideOverlay();
+                overlayMsg.textContent = 'Connection lost. Please refresh and try again.';
+            }
+        });
+    }
+ 
+    poll();
+});
+</script>
+{% endblock %}

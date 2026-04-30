@@ -1,0 +1,799 @@
+
+
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Developer Dashboard - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap');
+ 
+    :root {
+        --dev-bg: #080b14;
+        --dev-surface: #0d1220;
+        --dev-card: #111827;
+        --dev-border: rgba(56, 189, 248, 0.12);
+        --dev-border-bright: rgba(56, 189, 248, 0.35);
+        --dev-cyan: #38bdf8;
+        --dev-cyan-dim: rgba(56, 189, 248, 0.08);
+        --dev-green: #4ade80;
+        --dev-green-dim: rgba(74, 222, 128, 0.08);
+        --dev-red: #f87171;
+        --dev-red-dim: rgba(248, 113, 113, 0.08);
+        --dev-amber: #fbbf24;
+        --dev-amber-dim: rgba(251, 191, 36, 0.08);
+        --dev-purple: #a78bfa;
+        --dev-text: #e2e8f0;
+        --dev-muted: #64748b;
+        --dev-mono: 'JetBrains Mono', monospace;
+        --dev-sans: 'Syne', sans-serif;
+    }
+ 
+    .dev-wrapper {
+        font-family: var(--dev-mono);
+        min-height: 100vh;
+        padding: 2rem 1.5rem;
+        position: relative;
+    }
+ 
+    /* Grid background */
+    .dev-wrapper::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+    }
+ 
+    .dev-wrapper > * { position: relative; z-index: 1; }
+ 
+    /* ── Header ── */
+    .dev-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 2.5rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--dev-border);
+    }
+ 
+    .dev-title-block {}
+    .dev-label {
+        font-family: var(--dev-mono);
+        font-size: 0.65rem;
+        letter-spacing: 0.2em;
+        color: var(--dev-cyan);
+        text-transform: uppercase;
+        margin-bottom: 0.4rem;
+        opacity: 0.8;
+    }
+ 
+    .dev-title {
+        font-family: var(--dev-sans);
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--dev-text);
+        margin: 0;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+ 
+    .dev-title span {
+        color: var(--dev-cyan);
+    }
+ 
+    .dev-subtitle {
+        font-size: 0.75rem;
+        color: var(--dev-muted);
+        margin-top: 0.4rem;
+    }
+ 
+    .dev-header-actions {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        flex-shrink: 0;
+    }
+ 
+    /* ── Stat Strip ── */
+    .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+ 
+    .stat-chip {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+ 
+    .stat-chip::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 2px;
+    }
+ 
+    .stat-chip.cyan::before  { background: var(--dev-cyan); }
+    .stat-chip.green::before { background: var(--dev-green); }
+    .stat-chip.amber::before { background: var(--dev-amber); }
+    .stat-chip.purple::before { background: var(--dev-purple); }
+ 
+    .stat-chip:hover { border-color: var(--dev-border-bright); }
+ 
+    .stat-chip-label {
+        font-size: 0.65rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.5rem;
+    }
+ 
+    .stat-chip-value {
+        font-family: var(--dev-sans);
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--dev-text);
+    }
+ 
+    .stat-chip.cyan  .stat-chip-value { color: var(--dev-cyan); }
+    .stat-chip.green .stat-chip-value { color: var(--dev-green); }
+    .stat-chip.amber .stat-chip-value { color: var(--dev-amber); }
+    .stat-chip.purple .stat-chip-value { color: var(--dev-purple); }
+ 
+    .stat-chip-sub {
+        font-size: 0.7rem;
+        color: var(--dev-muted);
+        margin-top: 0.25rem;
+    }
+ 
+    /* ── Main Grid ── */
+    .dev-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+ 
+    .dev-grid.full { grid-template-columns: 1fr; }
+ 
+    /* ── Panel ── */
+    .panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+ 
+    .panel:hover { border-color: var(--dev-border-bright); }
+ 
+    .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid var(--dev-border);
+        background: rgba(56, 189, 248, 0.03);
+    }
+ 
+    .panel-title {
+        font-size: 0.7rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+ 
+    .panel-title-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--dev-cyan);
+        animation: pulse-dot 2s infinite;
+    }
+ 
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.8); }
+    }
+ 
+    .panel-body { padding: 1.25rem; }
+ 
+    /* ── Model Status Block ── */
+    .model-status-block {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.25rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        border: 1px solid;
+    }
+ 
+    .model-status-block.loaded {
+        background: var(--dev-green-dim);
+        border-color: rgba(74, 222, 128, 0.2);
+    }
+ 
+    .model-status-block.not-loaded {
+        background: var(--dev-red-dim);
+        border-color: rgba(248, 113, 113, 0.2);
+    }
+ 
+    .model-status-name {
+        font-family: var(--dev-sans);
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--dev-text);
+    }
+ 
+    .model-status-desc {
+        font-size: 0.72rem;
+        color: var(--dev-muted);
+        margin-top: 0.2rem;
+    }
+ 
+    .status-badge {
+        font-size: 0.65rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.3rem 0.7rem;
+        border-radius: 4px;
+        font-weight: 600;
+    }
+ 
+    .status-badge.active {
+        background: rgba(74, 222, 128, 0.15);
+        color: var(--dev-green);
+        border: 1px solid rgba(74, 222, 128, 0.3);
+    }
+ 
+    .status-badge.inactive {
+        background: rgba(248, 113, 113, 0.15);
+        color: var(--dev-red);
+        border: 1px solid rgba(248, 113, 113, 0.3);
+    }
+ 
+    /* ── Meta Row ── */
+    .meta-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+ 
+    .meta-item {
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+    }
+ 
+    .meta-item-label {
+        font-size: 0.65rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.3rem;
+    }
+ 
+    .meta-item-value {
+        font-size: 0.85rem;
+        color: var(--dev-text);
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+ 
+    /* ── Performance Table ── */
+    .perf-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+    }
+ 
+    .perf-table thead tr {
+        border-bottom: 1px solid var(--dev-border);
+    }
+ 
+    .perf-table th {
+        padding: 0.5rem 0.75rem;
+        text-align: left;
+        font-size: 0.63rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        font-weight: 500;
+    }
+ 
+    .perf-table td {
+        padding: 0.6rem 0.75rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.05);
+    }
+ 
+    .perf-table tbody tr:last-child td { border-bottom: none; }
+ 
+    .perf-table tbody tr:hover td {
+        background: rgba(56, 189, 248, 0.04);
+    }
+ 
+    .score-bar-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+ 
+    .score-bar {
+        flex: 1;
+        height: 4px;
+        background: rgba(255,255,255,0.06);
+        border-radius: 2px;
+        overflow: hidden;
+        min-width: 60px;
+    }
+ 
+    .score-bar-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 1s ease;
+    }
+ 
+    .score-val {
+        font-size: 0.75rem;
+        min-width: 36px;
+        text-align: right;
+        color: var(--dev-text);
+    }
+ 
+    /* ── Action Buttons ── */
+    .dev-btn {
+        font-family: var(--dev-mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        border: 1px solid;
+        cursor: pointer;
+        transition: all 0.15s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+ 
+    .dev-btn-primary {
+        background: rgba(56, 189, 248, 0.1);
+        color: var(--dev-cyan);
+        border-color: rgba(56, 189, 248, 0.3);
+    }
+ 
+    .dev-btn-primary:hover {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: var(--dev-cyan);
+        color: var(--dev-cyan);
+        text-decoration: none;
+    }
+ 
+    .dev-btn-ghost {
+        background: transparent;
+        color: var(--dev-muted);
+        border-color: var(--dev-border);
+    }
+ 
+    .dev-btn-ghost:hover {
+        background: rgba(255,255,255,0.04);
+        color: var(--dev-text);
+        border-color: rgba(255,255,255,0.15);
+        text-decoration: none;
+    }
+ 
+    /* ── Log Table ── */
+    .log-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.75rem;
+    }
+ 
+    .log-table th {
+        padding: 0.5rem 0.75rem;
+        text-align: left;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        border-bottom: 1px solid var(--dev-border);
+        font-weight: 500;
+    }
+ 
+    .log-table td {
+        padding: 0.55rem 0.75rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+    }
+ 
+    .log-table tbody tr:last-child td { border-bottom: none; }
+    .log-table tbody tr:hover td { background: rgba(56,189,248,0.03); }
+ 
+    .log-table td:first-child { white-space: nowrap; }
+ 
+    .log-badge {
+        font-size: 0.6rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.5rem;
+        border-radius: 3px;
+        font-weight: 600;
+    }
+ 
+    .log-badge.error   { background: rgba(248,113,113,0.15); color: var(--dev-red);    border: 1px solid rgba(248,113,113,0.25); }
+    .log-badge.warning { background: rgba(251,191,36,0.15);  color: var(--dev-amber);  border: 1px solid rgba(251,191,36,0.25); }
+    .log-badge.info    { background: rgba(56,189,248,0.12);  color: var(--dev-cyan);   border: 1px solid rgba(56,189,248,0.2); }
+    .log-badge.debug   { background: rgba(100,116,139,0.15); color: var(--dev-muted);  border: 1px solid rgba(100,116,139,0.2); }
+ 
+    .log-msg { color: var(--dev-text); max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log-module { color: var(--dev-muted); }
+    .log-time { color: var(--dev-muted); font-size: 0.68rem; white-space: nowrap; }
+ 
+    .log-scroll { max-height: 280px; overflow-y: auto; }
+    .log-scroll::-webkit-scrollbar { width: 4px; }
+    .log-scroll::-webkit-scrollbar-track { background: transparent; }
+    .log-scroll::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.2); border-radius: 2px; }
+ 
+    /* ── Trained Models Panel ── */
+    .model-chip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.65rem 0.85rem;
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        margin-bottom: 0.5rem;
+        transition: border-color 0.15s;
+    }
+ 
+    .model-chip:last-child { margin-bottom: 0; }
+    .model-chip:hover { border-color: var(--dev-border-bright); }
+ 
+    .model-chip-name {
+        font-size: 0.75rem;
+        color: var(--dev-text);
+        font-weight: 500;
+    }
+ 
+    .model-chip-hash {
+        font-size: 0.65rem;
+        color: var(--dev-muted);
+        margin-top: 0.15rem;
+    }
+ 
+    .model-chip-date {
+        font-size: 0.65rem;
+        color: var(--dev-muted);
+        text-align: right;
+    }
+ 
+    .empty-state {
+        text-align: center;
+        padding: 2rem;
+        color: var(--dev-muted);
+        font-size: 0.75rem;
+    }
+ 
+    .empty-state i {
+        display: block;
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+        opacity: 0.4;
+    }
+ 
+    /* ── Animations ── */
+    .fade-in {
+        animation: fadeUp 0.4s ease both;
+    }
+ 
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    .fade-in:nth-child(1) { animation-delay: 0.05s; }
+    .fade-in:nth-child(2) { animation-delay: 0.1s; }
+    .fade-in:nth-child(3) { animation-delay: 0.15s; }
+    .fade-in:nth-child(4) { animation-delay: 0.2s; }
+ 
+    /* responsive */
+    @media (max-width: 768px) {
+        .stat-strip { grid-template-columns: 1fr 1fr; }
+        .dev-grid   { grid-template-columns: 1fr; }
+        .meta-row   { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+<div class="dev-wrapper">
+ 
+    <!-- Header -->
+    <div class="dev-header fade-in">
+        <div class="dev-title-block">
+            <div class="dev-label">// system control</div>
+            <h1 class="dev-title">Developer <span>Dashboard</span></h1>
+            <p class="dev-subtitle">ML pipeline · model registry · system telemetry</p>
+        </div>
+        <div class="dev-header-actions">
+            <a href="{% url 'fraud_app:upload' %}" class="dev-btn dev-btn-primary">
+                <i class="bi bi-upload"></i> Upload Data
+            </a>
+            <a href="{% url 'fraud_app:train' %}" class="dev-btn dev-btn-ghost">
+                <i class="bi bi-gear"></i> Train Model
+            </a>
+            <a href="{% url 'fraud_app:audit_trail' %}" class="dev-btn dev-btn-ghost">
+                <i class="bi bi-shield-check"></i> Audit
+            </a>
+        </div>
+    </div>
+ 
+    <!-- Stat Strip -->
+    <div class="stat-strip fade-in">
+        <div class="stat-chip cyan">
+            <div class="stat-chip-label">Model Status</div>
+            <div class="stat-chip-value">{% if model_info %}ON{% else %}OFF{% endif %}</div>
+            <div class="stat-chip-sub">{% if model_info %}{{ model_info.models|length }} models loaded{% else %}No model active{% endif %}</div>
+        </div>
+        <div class="stat-chip green">
+            <div class="stat-chip-label">Threshold</div>
+            <div class="stat-chip-value">{{ model_info.threshold|default:"—" }}</div>
+            <div class="stat-chip-sub">Classification cutoff</div>
+        </div>
+        <div class="stat-chip amber">
+            <div class="stat-chip-label">Trained Models</div>
+            <div class="stat-chip-value">{{ trained_models|length }}</div>
+            <div class="stat-chip-sub">Saved in registry</div>
+        </div>
+        <div class="stat-chip purple">
+            <div class="stat-chip-label">System Logs</div>
+            <div class="stat-chip-value">{{ recent_logs|length }}</div>
+            <div class="stat-chip-sub">Recent entries</div>
+        </div>
+    </div>
+ 
+    <!-- Row 1: Model Status + Performance -->
+    <div class="dev-grid fade-in">
+ 
+        <!-- Left: Model Status -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="panel-title-dot"></span>
+                    ML Model Status
+                </div>
+                {% if model_info %}
+                <span class="status-badge active">Active</span>
+                {% else %}
+                <span class="status-badge inactive">Inactive</span>
+                {% endif %}
+            </div>
+            <div class="panel-body">
+                {% if model_info %}
+                <div class="model-status-block loaded">
+                    <div>
+                        <div class="model-status-name">Ensemble Model Loaded</div>
+                        <div class="model-status-desc">{{ model_info.models|length }} sub-models in pipeline</div>
+                    </div>
+                    <span class="status-badge active">● Live</span>
+                </div>
+                <div class="meta-row">
+                    <div class="meta-item">
+                        <div class="meta-item-label">Threshold</div>
+                        <div class="meta-item-value">{{ model_info.threshold }}</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-item-label">Dataset Hash</div>
+                        <div class="meta-item-value" title="{{ model_info.dataset_hash }}">
+                            {{ model_info.dataset_hash|default:"N/A"|truncatechars:18 }}
+                        </div>
+                    </div>
+                    {% for m in model_info.models %}
+                    <div class="meta-item">
+                        <div class="meta-item-label">Model {{ forloop.counter }}</div>
+                        <div class="meta-item-value">{{ m }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="model-status-block not-loaded">
+                    <div>
+                        <div class="model-status-name">No Model Loaded</div>
+                        <div class="model-status-desc">Upload data and train to activate the pipeline</div>
+                    </div>
+                    <span class="status-badge inactive">● Offline</span>
+                </div>
+                <div class="empty-state">
+                    <i class="bi bi-cpu"></i>
+                    Upload a dataset and train a model to see performance metrics here.
+                </div>
+                {% endif %}
+ 
+                <div style="display:flex; gap:0.5rem; margin-top: 0.5rem;">
+                    <a href="{% url 'fraud_app:upload' %}" class="dev-btn dev-btn-primary">
+                        <i class="bi bi-upload"></i> Upload Data
+                    </a>
+                    <a href="{% url 'fraud_app:train' %}" class="dev-btn dev-btn-ghost">
+                        <i class="bi bi-gear"></i> Train Model
+                    </a>
+                    {% if model_info %}
+                    <a href="{% url 'fraud_app:download_model' %}" class="dev-btn dev-btn-ghost">
+                        <i class="bi bi-download"></i> Export
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+ 
+        <!-- Right: Model Performance -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="panel-title-dot" style="background:var(--dev-green);"></span>
+                    Model Performance
+                </div>
+                {% if model_scores %}
+                <span style="font-size:0.65rem; color:var(--dev-muted);">F1 · Precision · Recall</span>
+                {% endif %}
+            </div>
+            <div class="panel-body" style="padding: 0;">
+                {% if model_scores %}
+                <table class="perf-table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>F1</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for model_name, scores in model_scores.items %}
+                        <tr>
+                            <td style="color:var(--dev-cyan); font-size:0.75rem;">{{ model_name }}</td>
+                            <td>
+                                <div class="score-bar-wrap">
+                                    <div class="score-bar">
+                                        <div class="score-bar-fill" style="width:{{ scores.f1_score|floatformat:2|default:0 }}00%; background:var(--dev-cyan);"></div>
+                                    </div>
+                                    <span class="score-val">{{ scores.f1_score|floatformat:3 }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="score-bar-wrap">
+                                    <div class="score-bar">
+                                        <div class="score-bar-fill" style="width:{{ scores.precision|floatformat:2|default:0 }}00%; background:var(--dev-green);"></div>
+                                    </div>
+                                    <span class="score-val">{{ scores.precision|floatformat:3 }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="score-bar-wrap">
+                                    <div class="score-bar">
+                                        <div class="score-bar-fill" style="width:{{ scores.recall|floatformat:2|default:0 }}00%; background:var(--dev-amber);"></div>
+                                    </div>
+                                    <span class="score-val">{{ scores.recall|floatformat:3 }}</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-bar-chart-line"></i>
+                    No performance data yet. Train a model to see metrics.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+ 
+    <!-- Row 2: System Logs + Trained Models -->
+    <div class="dev-grid fade-in">
+ 
+        <!-- Logs -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="panel-title-dot" style="background:var(--dev-amber);"></span>
+                    Recent System Logs
+                </div>
+                <span style="font-size:0.65rem; color:var(--dev-muted);">Last {{ recent_logs|length }} entries</span>
+            </div>
+            <div class="log-scroll">
+                <table class="log-table">
+                    <thead>
+                        <tr>
+                            <th>Level</th>
+                            <th>Message</th>
+                            <th>Module</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in recent_logs %}
+                        <tr>
+                            <td>
+                                <span class="log-badge {{ log.level|lower }}">{{ log.level }}</span>
+                            </td>
+                            <td class="log-msg">{{ log.message|truncatechars:50 }}</td>
+                            <td class="log-module">{{ log.module|default:"—" }}</td>
+                            <td class="log-time">{{ log.created_at|date:"M d, H:i" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <i class="bi bi-journal-x"></i>
+                                    No system logs available
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+ 
+        <!-- Trained Models Registry -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="panel-title-dot" style="background:var(--dev-purple);"></span>
+                    Model Registry
+                </div>
+                <span style="font-size:0.65rem; color:var(--dev-muted);">{{ trained_models|length }} saved</span>
+            </div>
+            <div class="panel-body">
+                {% for tm in trained_models %}
+                <div class="model-chip">
+                    <div>
+                        <div class="model-chip-name">{{ tm.name|default:"Trained Model" }}</div>
+                        <div class="model-chip-hash">
+                            hash: {{ tm.model_hash|default:"—"|truncatechars:20 }}
+                        </div>
+                    </div>
+                    <div class="model-chip-date">
+                        {{ tm.created_at|date:"M d, Y" }}<br>
+                        <span style="color:var(--dev-cyan); font-size:0.62rem;">
+                            {{ tm.created_at|date:"H:i" }}
+                        </span>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    No models saved in registry yet.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+ 
+    </div>
+ 
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends 'fraud_app/base.html' %}
+
+{% block title %}Login - FraudGuard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .login-container {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .login-card {
+        width: 100%;
+        max-width: 400px;
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+    .login-logo {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    .login-logo i {
+        font-size: 3rem;
+        color: var(--accent-primary);
+    }
+    .login-logo h2 {
+        margin-top: 1rem;
+        margin-bottom: 0.5rem;
+    }
+    .login-logo p {
+        color: var(--text-secondary);
+    }
+    .form-control {
+        padding: 0.75rem 1rem;
+    }
+    .btn-login {
+        width: 100%;
+        padding: 0.75rem;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    .demo-credentials {
+        background-color: var(--bg-dark);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1.5rem;
+        font-size: 0.85rem;
+    }
+    .demo-credentials h6 {
+        color: var(--accent-primary);
+        margin-bottom: 0.5rem;
+    }
+    .demo-credentials code {
+        background-color: var(--bg-card-hover);
+        padding: 0.2rem 0.4rem;
+        border-radius: 4px;
+        color: var(--safe-green);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card fade-in">
+        <div class="login-logo">
+            <i class="bi bi-shield-check"></i>
+            <h2>FraudGuard</h2>
+            <p>Fraud Detection System</p>
+        </div>
+
+        <form method="post" action="{% url 'fraud_app:login' %}">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" required autofocus>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-login">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Login
+            </button>
+        </form>
+
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-danger mt-3">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="demo-credentials">
+            <h6><i class="bi bi-info-circle me-1"></i>Demo Credentials</h6>
+            <p class="mb-1">To create an account, use Django admin or contact your system administrator.</p>
+            <p class="mb-0 text-muted">After login, you'll be redirected based on your role:</p>
+            <ul class="mb-0 mt-1">
+                <li><code>admin</code> role → Developer Dashboard</li>
+                <li><code>analyst</code> role → Fraud Alerts</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

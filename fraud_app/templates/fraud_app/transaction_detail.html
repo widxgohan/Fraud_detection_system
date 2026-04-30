@@ -1,0 +1,475 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Transaction Detail - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── Layout ───────────────────────────────────────────── */
+    .detail-layout {
+        display: grid;
+        grid-template-columns: 1fr 280px;
+        gap: 1rem;
+        align-items: start;
+    }
+ 
+    /* ── Info grid ────────────────────────────────────────── */
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+    }
+ 
+    .info-cell {
+        padding: 0.75rem 0.9rem;
+        border-bottom: 1px solid rgba(56,189,248,0.05);
+        border-right: 1px solid rgba(56,189,248,0.05);
+    }
+ 
+    .info-cell:nth-child(even) { border-right: none; }
+    .info-cell:nth-last-child(-n+2) { border-bottom: none; }
+ 
+    .info-cell-label {
+        font-size: 0.58rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.3rem;
+    }
+ 
+    .info-cell-value {
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--dev-text);
+        line-height: 1.4;
+    }
+ 
+    /* ── Risk score display ───────────────────────────────── */
+    .risk-score-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 1.25rem 1rem;
+        gap: 0.6rem;
+    }
+ 
+    .risk-score-ring {
+        position: relative;
+        width: 96px; height: 96px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+ 
+    .risk-score-ring svg {
+        position: absolute;
+        inset: 0;
+        transform: rotate(-90deg);
+    }
+ 
+    .risk-score-number {
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        position: relative;
+        z-index: 1;
+    }
+ 
+    .risk-pill-lg {
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding: 0.3rem 0.9rem;
+        border-radius: 4px;
+        border: 1px solid;
+    }
+ 
+    .risk-high-lg   { background: var(--dev-red-dim);   color: var(--dev-red);   border-color: rgba(248,113,113,0.3); }
+    .risk-medium-lg { background: var(--dev-amber-dim);  color: var(--dev-amber); border-color: rgba(251,191,36,0.3);  }
+    .risk-low-lg    { background: var(--dev-green-dim);  color: var(--dev-green); border-color: rgba(74,222,128,0.3);  }
+ 
+    /* ── AI explanation rows ──────────────────────────────── */
+    .exp-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.65rem 0;
+        border-bottom: 1px solid rgba(56,189,248,0.05);
+    }
+ 
+    .exp-row:last-child { border-bottom: none; }
+ 
+    .exp-feature {
+        font-size: 0.72rem;
+        font-weight: 500;
+        color: var(--dev-text);
+    }
+ 
+    .exp-direction {
+        font-size: 0.62rem;
+        color: var(--dev-muted);
+        margin-top: 0.15rem;
+    }
+ 
+    .exp-importance {
+        font-size: 0.65rem;
+        letter-spacing: 0.06em;
+        padding: 0.18rem 0.5rem;
+        border-radius: 3px;
+        background: rgba(56,189,248,0.08);
+        color: var(--dev-cyan);
+        border: 1px solid rgba(56,189,248,0.18);
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+ 
+    /* ── Action buttons ───────────────────────────────────── */
+    .action-approve {
+        border-color: rgba(74,222,128,0.35) !important;
+        color: var(--dev-green) !important;
+    }
+    .action-approve:hover {
+        background: rgba(74,222,128,0.08) !important;
+    }
+ 
+    .action-reject {
+        border-color: rgba(248,113,113,0.35) !important;
+        color: var(--dev-red) !important;
+    }
+    .action-reject:hover {
+        background: rgba(248,113,113,0.08) !important;
+    }
+ 
+    .action-investigate {
+        border-color: rgba(251,191,36,0.35) !important;
+        color: var(--dev-amber) !important;
+    }
+    .action-investigate:hover {
+        background: rgba(251,191,36,0.08) !important;
+    }
+ 
+    /* ── Profile stat tiles ───────────────────────────────── */
+    .profile-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+        margin-bottom: 0.9rem;
+    }
+ 
+    .profile-tile {
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        padding: 0.7rem 0.75rem;
+        text-align: center;
+    }
+ 
+    .profile-tile-value {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--dev-cyan);
+        letter-spacing: 0.02em;
+        line-height: 1;
+        margin-bottom: 0.25rem;
+    }
+ 
+    .profile-tile-label {
+        font-size: 0.58rem;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+    }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+    .anim-4 { animation: fadeUp 0.35s ease 0.15s both; }
+ 
+    @media (max-width: 860px) {
+        .detail-layout { grid-template-columns: 1fr; }
+        .info-grid { grid-template-columns: 1fr; }
+        .info-cell { border-right: none; }
+        .info-cell:nth-last-child(-n+2) { border-bottom: 1px solid rgba(56,189,248,0.05); }
+        .info-cell:last-child { border-bottom: none; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="margin-bottom:1.5rem;">
+    <a href="{% url 'fraud_app:fraud_alerts' %}" class="dev-btn dev-btn-ghost dev-btn-sm" style="margin-bottom:0.75rem; display:inline-flex;">
+        <i class="bi bi-arrow-left"></i> Back to Alerts
+    </a>
+    <div class="dev-page-label">// transaction detail</div>
+    <h1 class="dev-page-title">Transaction <span>{{ transaction.transaction_id }}</span></h1>
+    <p class="dev-page-subtitle">Full breakdown and risk assessment</p>
+</div>
+ 
+<div class="detail-layout">
+ 
+    <!-- ── LEFT COLUMN ────────────────────────────────────── -->
+    <div>
+ 
+        <!-- Transaction Information -->
+        <div class="dev-card anim-2" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Transaction Information
+                </div>
+            </div>
+            <div class="dev-card-body" style="padding:0;">
+                <div class="info-grid">
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Transaction ID</div>
+                        <div class="info-cell-value" style="color:var(--dev-cyan); font-size:0.72rem;">{{ transaction.transaction_id }}</div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">User ID</div>
+                        <div class="info-cell-value">{{ transaction.user_id }}</div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Amount</div>
+                        <div class="info-cell-value" style="font-size:1rem; color:var(--dev-text);">${{ transaction.amount|floatformat:2 }}</div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Timestamp</div>
+                        <div class="info-cell-value" style="font-size:0.72rem;">{{ transaction.timestamp }}</div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Merchant</div>
+                        <div class="info-cell-value">{{ transaction.merchant }}</div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Country</div>
+                        <div class="info-cell-value">{{ transaction.country }} <span style="color:var(--dev-muted);">({{ transaction.country_code }})</span></div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Device Type</div>
+                        <div class="info-cell-value">{{ transaction.device_type }}</div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Merchant Category</div>
+                        <div class="info-cell-value">{{ transaction.merchant_category }}</div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Foreign Transaction</div>
+                        <div class="info-cell-value">
+                            {% if transaction.is_foreign %}
+                                <span style="color:var(--dev-amber);">Yes</span>
+                            {% else %}
+                                <span style="color:var(--dev-muted);">No</span>
+                            {% endif %}
+                        </div>
+                    </div>
+ 
+                    <div class="info-cell">
+                        <div class="info-cell-label">Night Transaction</div>
+                        <div class="info-cell-value">
+                            {% if transaction.is_night %}
+                                <span style="color:var(--dev-amber);">Yes <span style="font-size:0.62rem; opacity:0.7;">(10 PM – 6 AM)</span></span>
+                            {% else %}
+                                <span style="color:var(--dev-muted);">No</span>
+                            {% endif %}
+                        </div>
+                    </div>
+ 
+                </div>
+            </div>
+        </div>
+ 
+        <!-- AI Explanation -->
+        <div class="dev-card anim-3">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                    AI Explanation
+                </div>
+            </div>
+            <div class="dev-card-body">
+                {% if transaction.ai_explanation %}
+                    {% for exp in transaction.ai_explanation.explanations %}
+                    <div class="exp-row">
+                        <div>
+                            <div class="exp-feature">{{ exp.feature }}</div>
+                            {% if exp.direction %}
+                            <div class="exp-direction">{{ exp.direction }}</div>
+                            {% endif %}
+                        </div>
+                        <span class="exp-importance">{{ exp.importance }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="font-size:0.73rem; color:var(--dev-muted);">No explanation available for this transaction.</p>
+                {% endif %}
+            </div>
+        </div>
+ 
+    </div>
+ 
+    <!-- ── RIGHT SIDEBAR ──────────────────────────────────── -->
+    <div>
+ 
+        <!-- Risk Assessment -->
+        <div class="dev-card anim-2" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot"
+                          style="background:{% if transaction.risk_level == 'HIGH' %}var(--dev-red){% elif transaction.risk_level == 'MEDIUM' %}var(--dev-amber){% else %}var(--dev-green){% endif %};"></span>
+                    Risk Assessment
+                </div>
+            </div>
+            <div class="dev-card-body" style="padding:0;">
+                <div class="risk-score-wrap">
+ 
+                    <!-- Ring gauge -->
+                    <div class="risk-score-ring">
+                        {% with score=transaction.risk_score|default:transaction.fraud_probability|default:0 %}
+                        <svg viewBox="0 0 96 96" width="96" height="96">
+                            <!-- track -->
+                            <circle cx="48" cy="48" r="40"
+                                    fill="none"
+                                    stroke="rgba(56,189,248,0.08)"
+                                    stroke-width="7"/>
+                            <!-- fill -->
+                            <circle cx="48" cy="48" r="40"
+                                    fill="none"
+                                    stroke="{% if transaction.risk_level == 'HIGH' %}var(--dev-red){% elif transaction.risk_level == 'MEDIUM' %}var(--dev-amber){% else %}var(--dev-green){% endif %}"
+                                    stroke-width="7"
+                                    stroke-linecap="round"
+                                    stroke-dasharray="251.2"
+                                    stroke-dashoffset="{{ score|floatformat:0 | default:0 }}"
+                                    opacity="0.85"/>
+                        </svg>
+                        <span class="risk-score-number"
+                              style="color:{% if transaction.risk_level == 'HIGH' %}var(--dev-red){% elif transaction.risk_level == 'MEDIUM' %}var(--dev-amber){% else %}var(--dev-green){% endif %};">
+                            {% if transaction.risk_score %}
+                                {{ transaction.risk_score|floatformat:2 }}
+                            {% elif transaction.fraud_probability %}
+                                {{ transaction.fraud_probability|floatformat:0 }}%
+                            {% else %}
+                                0.00
+                            {% endif %}
+                        </span>
+                        {% endwith %}
+                    </div>
+ 
+                    <span class="risk-pill-lg
+                        {% if transaction.risk_level == 'HIGH' %}risk-high-lg
+                        {% elif transaction.risk_level == 'MEDIUM' %}risk-medium-lg
+                        {% else %}risk-low-lg{% endif %}">
+                        {{ transaction.risk_level }} RISK
+                    </span>
+ 
+                    <p style="font-size:0.62rem; color:var(--dev-muted); text-align:center; margin:0;">
+                        Model: <span style="color:var(--dev-cyan);">{{ transaction.prediction_model|default:"ensemble" }}</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+ 
+        <!-- Actions -->
+        <div class="dev-card anim-3" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Actions
+                </div>
+            </div>
+            <div class="dev-card-body" style="display:flex; flex-direction:column; gap:0.5rem;">
+                {% if transaction.status == 'pending' %}
+                <form method="POST" action="{% url 'fraud_app:transaction_action' transaction.transaction_id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="transaction_id" value="{{ transaction.transaction_id }}">
+                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        <button type="submit" name="action" value="approve"
+                                class="dev-btn dev-btn-ghost action-approve" style="justify-content:center;">
+                            <i class="bi bi-check-lg"></i> Approve Transaction
+                        </button>
+                        <button type="submit" name="action" value="reject"
+                                class="dev-btn dev-btn-ghost action-reject" style="justify-content:center;">
+                            <i class="bi bi-x-lg"></i> Reject Transaction
+                        </button>
+                        <button type="submit" name="action" value="investigate"
+                                class="dev-btn dev-btn-ghost action-investigate" style="justify-content:center;">
+                            <i class="bi bi-search"></i> Mark for Investigation
+                        </button>
+                    </div>
+                </form>
+                {% else %}
+                <div style="text-align:center; padding:0.5rem 0;">
+                    <p style="font-size:0.73rem; color:var(--dev-muted); margin-bottom:0.4rem;">
+                        Transaction has been
+                        <strong style="color:var(--dev-text);">{{ transaction.status }}</strong>
+                    </p>
+                    {% if transaction.reviewed_by %}
+                    <p style="font-size:0.62rem; color:var(--dev-muted); margin:0;">
+                        Reviewed by <span style="color:var(--dev-cyan);">{{ transaction.reviewed_by.username }}</span>
+                        on {{ transaction.reviewed_at }}
+                    </p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+ 
+        <!-- User Behavior Profile -->
+        {% if profile %}
+        <div class="dev-card anim-4">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-muted);"></span>
+                    User Behavior Profile
+                </div>
+            </div>
+            <div class="dev-card-body">
+                <div class="profile-grid">
+                    <div class="profile-tile">
+                        <div class="profile-tile-value">{{ profile.transaction_count }}</div>
+                        <div class="profile-tile-label">Total Tx</div>
+                    </div>
+                    <div class="profile-tile">
+                        <div class="profile-tile-value">${{ profile.avg_transaction_amount|floatformat:0 }}</div>
+                        <div class="profile-tile-label">Avg Amount</div>
+                    </div>
+                    <div class="profile-tile">
+                        <div class="profile-tile-value" style="color:var(--dev-red);">{{ profile.fraud_count }}</div>
+                        <div class="profile-tile-label">Fraud Count</div>
+                    </div>
+                    <div class="profile-tile">
+                        <div class="profile-tile-value" style="color:var(--dev-amber);">{{ profile.night_transaction_ratio|floatformat:1 }}%</div>
+                        <div class="profile-tile-label">Night Tx</div>
+                    </div>
+                </div>
+ 
+                <div style="border-top:1px solid rgba(56,189,248,0.07); padding-top:0.75rem; display:flex; flex-direction:column; gap:0.6rem;">
+                    <div>
+                        <div style="font-size:0.58rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--dev-muted); margin-bottom:0.2rem;">Usual Country</div>
+                        <div style="font-size:0.75rem; font-weight:500; color:var(--dev-text);">{{ profile.usual_country|default:"Unknown" }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size:0.58rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--dev-muted); margin-bottom:0.2rem;">Usual Device</div>
+                        <div style="font-size:0.75rem; font-weight:500; color:var(--dev-text);">{{ profile.usual_device_type|default:"Unknown" }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+ 
+    </div>
+</div>
+ 
+{% endblock %}

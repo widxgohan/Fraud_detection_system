@@ -1,0 +1,307 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Cases - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── Status & Priority tokens ─────────────────────────── */
+    .case-status-badge {
+        font-family: var(--dev-mono);
+        font-size: 0.6rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.25rem 0.6rem;
+        border-radius: 3px;
+        font-weight: 600;
+        white-space: nowrap;
+        border: 1px solid;
+        flex-shrink: 0;
+    }
+ 
+    .status-open        { background: var(--dev-cyan-dim);  color: var(--dev-cyan);   border-color: rgba(56,189,248,0.2); }
+    .status-in_progress { background: var(--dev-amber-dim); color: var(--dev-amber);  border-color: rgba(251,191,36,0.25); }
+    .status-closed      { background: var(--dev-green-dim); color: var(--dev-green);  border-color: rgba(74,222,128,0.25); }
+    .status-escalated   { background: var(--dev-red-dim);   color: var(--dev-red);    border-color: rgba(248,113,113,0.25); }
+ 
+    /* Priority side stripe */
+    .priority-bar {
+        width: 3px;
+        border-radius: 2px;
+        flex-shrink: 0;
+        align-self: stretch;
+    }
+    .priority-critical { background: var(--dev-red); }
+    .priority-high     { background: var(--dev-amber); }
+    .priority-medium   { background: var(--dev-purple); }
+    .priority-low      { background: var(--dev-green); }
+ 
+    /* ── Case grid ────────────────────────────────────────── */
+    .cases-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.85rem;
+        margin-bottom: 1.5rem;
+    }
+ 
+    /* ── Case card ────────────────────────────────────────── */
+    .case-card {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 8px;
+        padding: 1rem 1.1rem;
+        text-decoration: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        transition: border-color 0.15s, background 0.15s;
+        animation: fadeUp 0.35s ease both;
+    }
+ 
+    .case-card:hover {
+        border-color: var(--dev-border-bright);
+        background: rgba(56,189,248,0.025);
+        text-decoration: none;
+    }
+ 
+    .case-card-top {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+ 
+    .case-card-info { flex: 1; min-width: 0; }
+ 
+    .case-title {
+        font-family: var(--dev-sans);
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--dev-text);
+        margin-bottom: 0.2rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+ 
+    .case-id {
+        font-size: 0.65rem;
+        color: var(--dev-muted);
+        letter-spacing: 0.06em;
+    }
+ 
+    .case-card-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 0.6rem;
+        border-top: 1px solid rgba(56,189,248,0.05);
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+ 
+    .case-meta {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font-size: 0.67rem;
+        color: var(--dev-muted);
+    }
+ 
+    .case-meta span {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+ 
+    .case-date {
+        font-size: 0.65rem;
+        color: var(--dev-muted);
+        letter-spacing: 0.05em;
+    }
+ 
+    /* ── Filter panel ─────────────────────────────────────── */
+    .filter-panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 1.25rem;
+        animation: fadeUp 0.35s ease 0.05s both;
+    }
+ 
+    .filter-panel-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.15rem;
+        border-bottom: 1px solid var(--dev-border);
+        background: rgba(56,189,248,0.025);
+    }
+ 
+    .filter-panel-title {
+        font-size: 0.68rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        font-weight: 500;
+    }
+ 
+    .filter-body {
+        padding: 1rem 1.15rem;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+ 
+    .filter-group { display: flex; flex-direction: column; gap: 0.35rem; min-width: 160px; }
+ 
+    /* ── Pagination bar ───────────────────────────────────── */
+    .pagination-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0.5rem;
+        font-size: 0.7rem;
+        color: var(--dev-muted);
+        animation: fadeUp 0.35s ease 0.15s both;
+    }
+ 
+    @media (max-width: 768px) {
+        .cases-grid { grid-template-columns: 1fr; }
+        .filter-body { flex-direction: column; }
+        .filter-group { min-width: 100%; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; animation: fadeUp 0.35s ease both;">
+    <div>
+        <div class="dev-page-label">// case management</div>
+        <h1 class="dev-page-title">Investigation <span>Cases</span></h1>
+        <p class="dev-page-subtitle">Manage and track fraud investigation cases</p>
+    </div>
+    <a href="{% url 'fraud_app:create_case' %}" class="dev-btn dev-btn-primary">
+        <i class="bi bi-plus-lg"></i> New Case
+    </a>
+</div>
+ 
+<!-- Filters -->
+<div class="filter-panel">
+    <div class="filter-panel-header">
+        <span class="dev-card-title-dot" style="background:var(--dev-cyan); width:6px; height:6px; border-radius:50%; animation: pulse-dot 2s infinite; flex-shrink:0;"></span>
+        <span class="filter-panel-title">Filters</span>
+    </div>
+    <div class="filter-body">
+        <form method="GET" style="display:flex; align-items:flex-end; gap:0.75rem; flex-wrap:wrap; width:100%;">
+            <div class="filter-group">
+                <label class="dev-label">Status</label>
+                <select name="status" class="dev-select">
+                    <option value="">All Status</option>
+                    <option value="open"        {% if status_filter == 'open'        %}selected{% endif %}>Open</option>
+                    <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+                    <option value="closed"      {% if status_filter == 'closed'      %}selected{% endif %}>Closed</option>
+                    <option value="escalated"   {% if status_filter == 'escalated'   %}selected{% endif %}>Escalated</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="dev-label">Priority</label>
+                <select name="priority" class="dev-select">
+                    <option value="">All Priority</option>
+                    <option value="critical" {% if priority_filter == 'critical' %}selected{% endif %}>Critical</option>
+                    <option value="high"     {% if priority_filter == 'high'     %}selected{% endif %}>High</option>
+                    <option value="medium"   {% if priority_filter == 'medium'   %}selected{% endif %}>Medium</option>
+                    <option value="low"      {% if priority_filter == 'low'      %}selected{% endif %}>Low</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:flex-end;">
+                <button type="submit" class="dev-btn dev-btn-primary">
+                    <i class="bi bi-funnel"></i> Apply
+                </button>
+                <a href="{% url 'fraud_app:cases' %}" class="dev-btn dev-btn-ghost">
+                    <i class="bi bi-x-circle"></i> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+ 
+<!-- Cases Grid -->
+{% if cases %}
+<div class="cases-grid">
+    {% for case in cases %}
+    <a href="{% url 'fraud_app:case_detail' case.case_id %}" class="case-card"
+       style="animation-delay: {{ forloop.counter0 }}00ms;">
+        <div class="case-card-top">
+            <div class="priority-bar priority-{{ case.priority }}"></div>
+            <div class="case-card-info">
+                <div class="case-title">{{ case.title }}</div>
+                <div class="case-id">{{ case.case_id }}</div>
+            </div>
+            <span class="case-status-badge status-{{ case.status }}">{{ case.get_status_display }}</span>
+        </div>
+        <div class="case-card-bottom">
+            <div class="case-meta">
+                <span>
+                    <i class="bi bi-person"></i>
+                    {% if case.assigned_to %}{{ case.assigned_to.username }}{% else %}Unassigned{% endif %}
+                </span>
+                <span>
+                    <i class="bi bi-receipt"></i>
+                    {{ case.transactions.count }} txns
+                </span>
+            </div>
+            <span class="case-date">{{ case.created_at|date:"M d, Y" }}</span>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+ 
+{% else %}
+<div class="dev-card" style="animation: fadeUp 0.35s ease both;">
+    <div class="dev-card-body">
+        <div class="dev-empty">
+            <i class="bi bi-folder2-open"></i>
+            <h3>No cases found</h3>
+            <p>No cases match the current filters. Create a new case to start investigating.</p>
+            <a href="{% url 'fraud_app:create_case' %}" class="dev-btn dev-btn-primary" style="margin-top:1rem;">
+                <i class="bi bi-plus-lg"></i> Create Case
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+ 
+<!-- Pagination -->
+{% if cases.has_other_pages %}
+<div class="pagination-bar">
+    <span>Page {{ cases.number }} of {{ cases.paginator.num_pages }}</span>
+    <nav>
+        <ul class="dev-pagination">
+            {% if cases.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ cases.previous_page_number }}&status={{ status_filter }}&priority={{ priority_filter }}">«</a>
+            </li>
+            {% endif %}
+            {% for num in cases.paginator.page_range %}
+                {% if cases.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num >= cases.number|add:"-2" and num <= cases.number|add:"2" %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}&status={{ status_filter }}&priority={{ priority_filter }}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            {% if cases.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ cases.next_page_number }}&status={{ status_filter }}&priority={{ priority_filter }}">»</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+ 
+{% endblock %}

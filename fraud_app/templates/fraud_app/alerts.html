@@ -1,0 +1,1136 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Analyst Dashboard - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap');
+ 
+    :root {
+        --dev-bg: #080b14;
+        --dev-surface: #0d1220;
+        --dev-card: #111827;
+        --dev-border: rgba(56, 189, 248, 0.12);
+        --dev-border-bright: rgba(56, 189, 248, 0.35);
+        --dev-cyan: #38bdf8;
+        --dev-cyan-dim: rgba(56, 189, 248, 0.08);
+        --dev-green: #4ade80;
+        --dev-green-dim: rgba(74, 222, 128, 0.08);
+        --dev-red: #f87171;
+        --dev-red-dim: rgba(248, 113, 113, 0.08);
+        --dev-amber: #fbbf24;
+        --dev-amber-dim: rgba(251, 191, 36, 0.08);
+        --dev-purple: #a78bfa;
+        --dev-text: #e2e8f0;
+        --dev-muted: #64748b;
+        --dev-mono: 'JetBrains Mono', monospace;
+        --dev-sans: 'Syne', sans-serif;
+    }
+ 
+    .dev-wrapper {
+        font-family: var(--dev-mono);
+        min-height: 100vh;
+        padding: 2rem 1.5rem;
+        position: relative;
+    }
+ 
+    .dev-wrapper::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+    }
+ 
+    .dev-wrapper > * { position: relative; z-index: 1; }
+ 
+    /* Header */
+    .dev-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--dev-border);
+        animation: fadeUp 0.4s ease both;
+    }
+ 
+    .dev-label {
+        font-size: 0.65rem;
+        letter-spacing: 0.2em;
+        color: var(--dev-cyan);
+        text-transform: uppercase;
+        margin-bottom: 0.4rem;
+        opacity: 0.8;
+    }
+ 
+    .dev-title {
+        font-family: var(--dev-sans);
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--dev-text);
+        margin: 0;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+ 
+    .dev-title span { color: var(--dev-cyan); }
+    .dev-subtitle { font-size: 0.75rem; color: var(--dev-muted); margin-top: 0.4rem; }
+ 
+    /* Filter Panel */
+    .filter-panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+        animation: fadeUp 0.4s ease 0.05s both;
+    }
+ 
+    .filter-panel-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid var(--dev-border);
+        background: rgba(56, 189, 248, 0.03);
+    }
+ 
+    .panel-title-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--dev-cyan);
+        animation: pulse-dot 2s infinite;
+        flex-shrink: 0;
+    }
+ 
+    .panel-title {
+        font-size: 0.7rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        font-weight: 500;
+    }
+ 
+    .filter-body { padding: 1.25rem; }
+ 
+    .dev-form-row {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+ 
+    .dev-form-group {}
+ 
+    .dev-label-field {
+        display: block;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.4rem;
+    }
+ 
+    .dev-select, .dev-input {
+        width: 100%;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        padding: 0.55rem 0.85rem;
+        color: var(--dev-text);
+        font-family: var(--dev-mono);
+        font-size: 0.75rem;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+ 
+    .dev-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        cursor: pointer;
+    }
+ 
+    .dev-select:focus, .dev-input:focus {
+        border-color: rgba(56, 189, 248, 0.4);
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.06);
+    }
+ 
+    .dev-select option { background: var(--dev-card); color: var(--dev-text); }
+ 
+    .dev-input::placeholder { color: var(--dev-muted); }
+ 
+    .dev-input[type="date"]::-webkit-calendar-picker-indicator {
+        filter: invert(0.5) sepia(1) saturate(0.5) hue-rotate(180deg);
+        cursor: pointer;
+    }
+ 
+    .filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+ 
+    /* Buttons */
+    .dev-btn {
+        font-family: var(--dev-mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        border: 1px solid;
+        cursor: pointer;
+        transition: all 0.15s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        white-space: nowrap;
+    }
+ 
+    .dev-btn-primary {
+        background: rgba(56, 189, 248, 0.1);
+        color: var(--dev-cyan);
+        border-color: rgba(56, 189, 248, 0.3);
+    }
+ 
+    .dev-btn-primary:hover {
+        background: rgba(56, 189, 248, 0.2);
+        border-color: var(--dev-cyan);
+        color: var(--dev-cyan);
+        text-decoration: none;
+    }
+ 
+    .dev-btn-ghost {
+        background: transparent;
+        color: var(--dev-muted);
+        border-color: var(--dev-border);
+    }
+ 
+    .dev-btn-ghost:hover {
+        background: rgba(255,255,255,0.04);
+        color: var(--dev-text);
+        border-color: rgba(255,255,255,0.15);
+        text-decoration: none;
+    }
+ 
+    .dev-btn-danger {
+        background: rgba(248, 113, 113, 0.1);
+        color: var(--dev-red);
+        border-color: rgba(248, 113, 113, 0.3);
+    }
+ 
+    .dev-btn-danger:hover {
+        background: rgba(248, 113, 113, 0.2);
+        border-color: var(--dev-red);
+        color: var(--dev-red);
+        text-decoration: none;
+    }
+ 
+    .dev-btn-success {
+        background: rgba(74, 222, 128, 0.1);
+        color: var(--dev-green);
+        border-color: rgba(74, 222, 128, 0.3);
+    }
+ 
+    .dev-btn-success:hover {
+        background: rgba(74, 222, 128, 0.2);
+        border-color: var(--dev-green);
+        color: var(--dev-green);
+        text-decoration: none;
+    }
+ 
+    .dev-btn-warning {
+        background: rgba(251, 191, 36, 0.1);
+        color: var(--dev-amber);
+        border-color: rgba(251, 191, 36, 0.3);
+    }
+ 
+    .dev-btn-warning:hover {
+        background: rgba(251, 191, 36, 0.2);
+        border-color: var(--dev-amber);
+        color: var(--dev-amber);
+        text-decoration: none;
+    }
+ 
+    .dev-btn-info {
+        background: rgba(167, 139, 250, 0.1);
+        color: var(--dev-purple);
+        border-color: rgba(167, 139, 250, 0.3);
+    }
+ 
+    .dev-btn-info:hover {
+        background: rgba(167, 139, 250, 0.2);
+        border-color: var(--dev-purple);
+        color: var(--dev-purple);
+        text-decoration: none;
+    }
+ 
+    .dev-btn-sm { padding: 0.3rem 0.65rem; font-size: 0.67rem; }
+ 
+    /* KPI Strip */
+    .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        animation: fadeUp 0.4s ease 0.1s both;
+    }
+ 
+    .stat-chip {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+ 
+    .stat-chip::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 2px;
+    }
+ 
+    .stat-chip.cyan::before   { background: var(--dev-cyan); }
+    .stat-chip.green::before  { background: var(--dev-green); }
+    .stat-chip.amber::before  { background: var(--dev-amber); }
+    .stat-chip.red::before    { background: var(--dev-red); }
+    .stat-chip.purple::before { background: var(--dev-purple); }
+ 
+    .stat-chip:hover { border-color: var(--dev-border-bright); }
+ 
+    .stat-chip-label {
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.4rem;
+    }
+ 
+    .stat-chip-value {
+        font-family: var(--dev-sans);
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+ 
+    .stat-chip.cyan   .stat-chip-value { color: var(--dev-cyan); }
+    .stat-chip.green  .stat-chip-value { color: var(--dev-green); }
+    .stat-chip.amber  .stat-chip-value { color: var(--dev-amber); }
+    .stat-chip.red    .stat-chip-value { color: var(--dev-red); }
+    .stat-chip.purple .stat-chip-value { color: var(--dev-purple); }
+ 
+    .stat-chip-sub { font-size: 0.68rem; color: var(--dev-muted); margin-top: 0.25rem; }
+ 
+    /* Charts */
+    .charts-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        animation: fadeUp 0.4s ease 0.15s both;
+    }
+ 
+    .panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+ 
+    .panel:hover { border-color: var(--dev-border-bright); }
+ 
+    .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid var(--dev-border);
+        background: rgba(56, 189, 248, 0.03);
+    }
+ 
+    .panel-header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+ 
+    .panel-body { padding: 1.25rem; }
+ 
+    .chart-container {
+        position: relative;
+        height: 280px;
+    }
+ 
+    /* Table Panel */
+    .table-panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        animation: fadeUp 0.4s ease 0.2s both;
+    }
+ 
+    .table-panel:hover { border-color: var(--dev-border-bright); }
+ 
+    /* Bulk actions */
+    .bulk-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.85rem 1.25rem;
+        background: rgba(56, 189, 248, 0.04);
+        border-bottom: 1px solid var(--dev-border);
+        flex-wrap: wrap;
+    }
+ 
+    .bulk-label {
+        font-size: 0.65rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+    }
+ 
+    .bulk-select-wrap { display: flex; align-items: center; gap: 0.5rem; }
+ 
+    #selection-count {
+        font-size: 0.7rem;
+        color: var(--dev-muted);
+    }
+ 
+    /* Data table */
+    .dev-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+ 
+    .dev-table thead tr { border-bottom: 1px solid var(--dev-border); }
+ 
+    .dev-table th {
+        padding: 0.6rem 0.9rem;
+        text-align: left;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+ 
+    .dev-table td {
+        padding: 0.65rem 0.9rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+    }
+ 
+    .dev-table tbody tr:last-child td { border-bottom: none; }
+    .dev-table tbody tr:hover td { background: rgba(56,189,248,0.03); }
+ 
+    .dev-table input[type="checkbox"] {
+        accent-color: var(--dev-cyan);
+        width: 14px;
+        height: 14px;
+        cursor: pointer;
+    }
+ 
+    /* Badges */
+    .risk-badge, .status-badge {
+        font-size: 0.6rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.25rem 0.55rem;
+        border-radius: 3px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+ 
+    .risk-high   { background: var(--dev-red-dim);   color: var(--dev-red);   border: 1px solid rgba(248,113,113,0.25); }
+    .risk-medium { background: var(--dev-amber-dim);  color: var(--dev-amber); border: 1px solid rgba(251,191,36,0.25); }
+    .risk-low    { background: var(--dev-green-dim);  color: var(--dev-green); border: 1px solid rgba(74,222,128,0.25); }
+ 
+    .status-pending       { background: var(--dev-cyan-dim);              color: var(--dev-cyan);   border: 1px solid rgba(56,189,248,0.2); }
+    .status-approved      { background: var(--dev-green-dim);             color: var(--dev-green);  border: 1px solid rgba(74,222,128,0.25); }
+    .status-rejected      { background: var(--dev-red-dim);               color: var(--dev-red);    border: 1px solid rgba(248,113,113,0.25); }
+    .status-investigating { background: var(--dev-amber-dim);             color: var(--dev-amber);  border: 1px solid rgba(251,191,36,0.25); }
+    .status-reviewed      { background: rgba(167,139,250,0.08);           color: var(--dev-purple); border: 1px solid rgba(167,139,250,0.2); }
+ 
+    .txid-cell { color: var(--dev-cyan); font-size: 0.72rem; }
+    .amount-cell { color: var(--dev-text); font-weight: 500; }
+    .score-cell { color: var(--dev-amber); }
+ 
+    .action-cell { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+ 
+    /* Pagination */
+    .pagination-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1.25rem;
+        border-top: 1px solid var(--dev-border);
+        font-size: 0.7rem;
+        color: var(--dev-muted);
+    }
+ 
+    .dev-pagination { display: flex; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
+ 
+    .dev-pagination .page-item .page-link {
+        background: transparent;
+        border: 1px solid var(--dev-border);
+        color: var(--dev-muted);
+        font-size: 0.7rem;
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        font-family: var(--dev-mono);
+        text-decoration: none;
+        transition: all 0.15s;
+    }
+ 
+    .dev-pagination .page-item.active .page-link {
+        background: rgba(56,189,248,0.15);
+        border-color: rgba(56,189,248,0.4);
+        color: var(--dev-cyan);
+    }
+ 
+    .dev-pagination .page-item .page-link:hover {
+        background: rgba(56,189,248,0.08);
+        border-color: rgba(56,189,248,0.25);
+        color: var(--dev-text);
+    }
+ 
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: var(--dev-muted);
+        font-size: 0.78rem;
+    }
+ 
+    .empty-state i {
+        display: block;
+        font-size: 2rem;
+        margin-bottom: 0.75rem;
+        opacity: 0.3;
+    }
+ 
+    .empty-state h3 {
+        font-family: var(--dev-sans);
+        font-size: 1rem;
+        color: var(--dev-text);
+        margin-bottom: 0.5rem;
+    }
+ 
+    /* Animations */
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.8); }
+    }
+ 
+    @keyframes kpi-flash {
+        0%   { opacity: 1; }
+        30%  { opacity: 0.4; }
+        100% { opacity: 1; }
+    }
+ 
+    .kpi-updated { animation: kpi-flash 0.55s ease; }
+ 
+    @media (max-width: 1024px) {
+        .stat-strip { grid-template-columns: repeat(3, 1fr); }
+        .charts-grid { grid-template-columns: 1fr; }
+        .dev-form-row { grid-template-columns: repeat(3, 1fr); }
+    }
+ 
+    @media (max-width: 768px) {
+        .stat-strip { grid-template-columns: 1fr 1fr; }
+        .dev-form-row { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+<div class="dev-wrapper">
+ 
+    <!-- Header -->
+    <div class="dev-header">
+        <div>
+            <div class="dev-label">// analyst workstation</div>
+            <h1 class="dev-title">Analyst <span>Dashboard</span></h1>
+            <p class="dev-subtitle">Prioritize risk · investigate faster · act on alerts</p>
+        </div>
+    </div>
+ 
+    <!-- Filter Panel -->
+    <div class="filter-panel">
+        <div class="filter-panel-header">
+            <span class="panel-title-dot"></span>
+            <span class="panel-title">Filters</span>
+        </div>
+        <div class="filter-body">
+            <form method="GET">
+                <div class="dev-form-row">
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">Risk Level</label>
+                        <select name="risk_level" class="dev-select">
+                            <option value="">All</option>
+                            <option value="HIGH"   {% if risk_filter == 'HIGH'   %}selected{% endif %}>High</option>
+                            <option value="MEDIUM" {% if risk_filter == 'MEDIUM' %}selected{% endif %}>Medium</option>
+                            <option value="LOW"    {% if risk_filter == 'LOW'    %}selected{% endif %}>Low</option>
+                        </select>
+                    </div>
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">Status</label>
+                        <select name="status" class="dev-select">
+                            <option value="">All</option>
+                            <option value="pending"       {% if status_filter == 'pending'       %}selected{% endif %}>Pending</option>
+                            <option value="approved"      {% if status_filter == 'approved'      %}selected{% endif %}>Approved</option>
+                            <option value="rejected"      {% if status_filter == 'rejected'      %}selected{% endif %}>Rejected</option>
+                            <option value="investigating" {% if status_filter == 'investigating' %}selected{% endif %}>Investigating</option>
+                            <option value="reviewed"      {% if status_filter == 'reviewed'      %}selected{% endif %}>Reviewed</option>
+                        </select>
+                    </div>
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">Date From</label>
+                        <input type="date" name="date_from" value="{{ date_from }}" class="dev-input">
+                    </div>
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">Date To</label>
+                        <input type="date" name="date_to" value="{{ date_to }}" class="dev-input">
+                    </div>
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">Group Top 5 By</label>
+                        <select name="group_by" class="dev-select">
+                            <option value="merchant" {% if group_by == 'merchant' %}selected{% endif %}>Merchant</option>
+                            <option value="country"  {% if group_by == 'country'  %}selected{% endif %}>Country</option>
+                        </select>
+                    </div>
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">Search</label>
+                        <input type="text" name="search" value="{{ search_query }}" class="dev-input"
+                               placeholder="TXN / User / Merchant">
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <a href="{% url 'fraud_app:fraud_alerts' %}" class="dev-btn dev-btn-ghost">
+                        <i class="bi bi-x-circle"></i> Reset
+                    </a>
+                    <button type="submit" class="dev-btn dev-btn-primary">
+                        <i class="bi bi-funnel"></i> Apply Filters
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+ 
+    {% if no_data_uploaded %}
+    <div class="panel" style="max-width: 560px; margin: 2rem auto;">
+        <div class="empty-state">
+            <i class="bi bi-cloud-upload"></i>
+            <h3>No dataset uploaded yet</h3>
+            <p>Upload a CSV file to see alerts and transaction data.</p>
+            <a href="{% url 'fraud_app:analyst_upload' %}" class="dev-btn dev-btn-primary" style="margin-top: 1rem;">
+                <i class="bi bi-upload"></i> Upload Dataset
+            </a>
+        </div>
+    </div>
+ 
+    {% else %}
+ 
+    <!-- KPI Strip -->
+    <div class="stat-strip">
+        <div class="stat-chip cyan">
+            <div class="stat-chip-label">Total Alerts</div>
+            <div class="stat-chip-value" id="kpi-total">{{ stats.total_alerts }}</div>
+        </div>
+        <div class="stat-chip amber">
+            <div class="stat-chip-label">Pending Reviews</div>
+            <div class="stat-chip-value" id="kpi-pending">{{ stats.pending_reviews }}</div>
+            <div class="stat-chip-sub" id="kpi-pending-pct">{{ stats.pending_reviews_pct }}% of alerts</div>
+        </div>
+        <div class="stat-chip red">
+            <div class="stat-chip-label">High-Risk</div>
+            <div class="stat-chip-value" id="kpi-highrisk">{{ stats.high_risk_alerts }}</div>
+            <div class="stat-chip-sub" id="kpi-highrisk-pct">{{ stats.high_risk_alerts_pct }}% of alerts</div>
+        </div>
+        <div class="stat-chip red">
+            <div class="stat-chip-label">Confirmed Fraud</div>
+            <div class="stat-chip-value" id="kpi-fraud">{{ stats.confirmed_fraud }}</div>
+            <div class="stat-chip-sub" id="kpi-fraud-pct">{{ stats.confirmed_fraud_pct }}% of alerts</div>
+        </div>
+        <div class="stat-chip green">
+            <div class="stat-chip-label">False Positives</div>
+            <div class="stat-chip-value" id="kpi-legit">{{ stats.false_positives }}</div>
+            <div class="stat-chip-sub" id="kpi-legit-pct">{{ stats.false_positives_pct }}% of alerts</div>
+        </div>
+    </div>
+ 
+    <!-- Charts -->
+    <div class="charts-grid">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-header-left">
+                    <span class="panel-title-dot" style="background:var(--dev-cyan);"></span>
+                    <span class="panel-title">Alerts Over Time</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="chart-container"><canvas id="alertsOverTimeChart"></canvas></div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-header-left">
+                    <span class="panel-title-dot" style="background:var(--dev-red);"></span>
+                    <span class="panel-title">Risk Distribution</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="chart-container"><canvas id="riskDistributionChart"></canvas></div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-header-left">
+                    <span class="panel-title-dot" style="background:var(--dev-green);"></span>
+                    <span class="panel-title">Fraud vs Legit vs Pending</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="chart-container"><canvas id="fraudLegitPendingChart"></canvas></div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-header-left">
+                    <span class="panel-title-dot" style="background:var(--dev-purple);"></span>
+                    <span class="panel-title">Top 5 by {{ group_by|title }}</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="chart-container"><canvas id="alertsByDimensionChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+ 
+    <!-- Transactions Table -->
+    <div class="table-panel">
+        <div class="panel-header">
+            <div class="panel-header-left">
+                <span class="panel-title-dot" style="background:var(--dev-red);"></span>
+                <span class="panel-title">High-Risk Transactions</span>
+            </div>
+            <span style="font-size:0.65rem; color:var(--dev-muted);">Newest first</span>
+        </div>
+ 
+        <!-- Bulk Bar -->
+        <div class="bulk-bar">
+            <span class="bulk-label">Bulk</span>
+            <div class="bulk-select-wrap">
+                <select id="bulk-action" class="dev-select" style="width: 200px;">
+                    <option value="">Select Action</option>
+                    <option value="fraud">Mark Fraud</option>
+                    <option value="legit">Mark Legit</option>
+                    <option value="escalate">Escalate</option>
+                </select>
+                <button id="apply-bulk" type="button" class="dev-btn dev-btn-primary dev-btn-sm" disabled>
+                    Apply
+                </button>
+            </div>
+            <span id="selection-count">0 selected</span>
+        </div>
+ 
+        <div style="overflow-x: auto;">
+            <table class="dev-table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="select-all"></th>
+                        <th>Transaction ID</th>
+                        <th>User</th>
+                        <th>Amount</th>
+                        <th>Risk Score</th>
+                        <th>Risk Level</th>
+                        <th>Status</th>
+                        <th>Timestamp</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in high_risk_transactions %}
+                    <tr data-pk="{{ transaction.id }}" data-txid="{{ transaction.transaction_id }}">
+                        <td><input type="checkbox" class="tx-checkbox" value="{{ transaction.id }}"></td>
+                        <td class="txid-cell">{{ transaction.transaction_id }}</td>
+                        <td>{{ transaction.user_id }}</td>
+                        <td class="amount-cell">${{ transaction.amount|floatformat:2 }}</td>
+                        <td class="score-cell">{{ transaction.risk_score|floatformat:2 }}</td>
+                        <td>
+                            <span class="risk-badge risk-{{ transaction.risk_level|lower }}">
+                                {{ transaction.risk_level }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ transaction.status }}">
+                                {{ transaction.get_status_display }}
+                            </span>
+                        </td>
+                        <td style="color:var(--dev-muted); font-size:0.7rem; white-space:nowrap;">
+                            {{ transaction.timestamp|date:"Y-m-d H:i" }}
+                        </td>
+                        <td>
+                            <div class="action-cell">
+                                <a href="{% url 'fraud_app:transaction_detail' transaction.transaction_id %}"
+                                   class="dev-btn dev-btn-ghost dev-btn-sm">View</a>
+                                <button type="button" class="dev-btn dev-btn-danger dev-btn-sm action-btn"
+                                    data-id="{{ transaction.transaction_id }}"
+                                    data-url="{% url 'fraud_app:transaction_action' transaction.transaction_id %}"
+                                    data-action="reject">Fraud</button>
+                                <button type="button" class="dev-btn dev-btn-success dev-btn-sm action-btn"
+                                    data-id="{{ transaction.transaction_id }}"
+                                    data-url="{% url 'fraud_app:transaction_action' transaction.transaction_id %}"
+                                    data-action="approve">Legit</button>
+                                <button type="button" class="dev-btn dev-btn-warning dev-btn-sm action-btn"
+                                    data-id="{{ transaction.transaction_id }}"
+                                    data-url="{% url 'fraud_app:transaction_action' transaction.transaction_id %}"
+                                    data-action="investigate">Escalate</button>
+                                <a href="{% url 'fraud_app:add_to_case' transaction.transaction_id %}"
+                                   class="dev-btn dev-btn-info dev-btn-sm">+ Case</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty-state">
+                                <i class="bi bi-shield-check"></i>
+                                No transactions found for the selected filters.
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+ 
+        {% if high_risk_transactions.has_other_pages %}
+        <div class="pagination-bar">
+            <span>
+                Showing {{ high_risk_transactions.start_index }}–{{ high_risk_transactions.end_index }}
+                of {{ high_risk_transactions.paginator.count }}
+            </span>
+            <nav>
+                <ul class="dev-pagination">
+                    {% if high_risk_transactions.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?risk_level={{ risk_filter }}&status={{ status_filter }}&search={{ search_query }}&date_from={{ date_from }}&date_to={{ date_to }}&group_by={{ group_by }}&hr_page={{ high_risk_transactions.previous_page_number }}">
+                            «
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% for num in high_risk_transactions.paginator.page_range %}
+                        {% if high_risk_transactions.number == num %}
+                        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num >= high_risk_transactions.number|add:"-2" and num <= high_risk_transactions.number|add:"2" %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?risk_level={{ risk_filter }}&status={{ status_filter }}&search={{ search_query }}&date_from={{ date_from }}&date_to={{ date_to }}&group_by={{ group_by }}&hr_page={{ num }}">
+                                {{ num }}
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if high_risk_transactions.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?risk_level={{ risk_filter }}&status={{ status_filter }}&search={{ search_query }}&date_from={{ date_from }}&date_to={{ date_to }}&group_by={{ group_by }}&hr_page={{ high_risk_transactions.next_page_number }}">
+                            »
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+ 
+    {% endif %}
+</div>
+{% endblock %}
+ 
+{% block extra_js %}
+{% if not no_data_uploaded %}
+<script>
+const chartData     = {{ chart_data|safe }};
+const bulkActionUrl = "{% url 'fraud_app:bulk_action' %}";
+const statsApiUrl   = "{% url 'fraud_app:fraud_alerts_stats' %}";
+ 
+Chart.defaults.color       = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(56,189,248,0.07)';
+ 
+const commonOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: { labels: { color: '#94a3b8', font: { size: 11, family: "'JetBrains Mono', monospace" } } }
+    },
+    scales: {
+        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(56,189,248,0.05)' } },
+        y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(56,189,248,0.05)' }, beginAtZero: true }
+    }
+};
+ 
+const charts = {};
+ 
+function initChart(canvasId, config) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const dpr  = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+        canvas.width        = Math.round(rect.width  * dpr);
+        canvas.height       = Math.round(rect.height * dpr);
+        canvas.style.width  = `${Math.round(rect.width)}px`;
+        canvas.style.height = `${Math.round(rect.height)}px`;
+    }
+    charts[canvasId] = new Chart(canvas, config);
+}
+ 
+function getCookie(name) {
+    for (const cookie of (document.cookie || '').split(';')) {
+        const c = cookie.trim();
+        if (c.startsWith(name + '=')) return decodeURIComponent(c.slice(name.length + 1));
+    }
+    return null;
+}
+ 
+async function postJson(url, payload) {
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken'),
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify(payload),
+    });
+    return res.json();
+}
+ 
+function setKpi(id, value, sub) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.textContent !== String(value)) {
+        el.textContent = value;
+        el.classList.remove('kpi-updated');
+        void el.offsetWidth;
+        el.classList.add('kpi-updated');
+    }
+    if (sub !== undefined) {
+        const subEl = document.getElementById(id + '-pct');
+        if (subEl) subEl.textContent = sub;
+    }
+}
+ 
+async function refreshStats() {
+    try {
+        const qs  = window.location.search;
+        const res = await fetch(`${statsApiUrl}${qs}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!res.ok) return;
+        const d = await res.json();
+        setKpi('kpi-total',    d.stats.total_alerts);
+        setKpi('kpi-pending',  d.stats.pending_reviews,  `${d.stats.pending_reviews_pct}% of alerts`);
+        setKpi('kpi-highrisk', d.stats.high_risk_alerts, `${d.stats.high_risk_alerts_pct}% of alerts`);
+        setKpi('kpi-fraud',    d.stats.confirmed_fraud,  `${d.stats.confirmed_fraud_pct}% of alerts`);
+        setKpi('kpi-legit',    d.stats.false_positives,  `${d.stats.false_positives_pct}% of alerts`);
+        const flp = d.chart_data.fraud_legit_pending;
+        if (charts['fraudLegitPendingChart']) {
+            charts['fraudLegitPendingChart'].data.datasets[0].data = [flp.fraud, flp.legit, flp.pending];
+            charts['fraudLegitPendingChart'].update('active');
+        }
+        const rd = d.chart_data.risk_distribution;
+        if (charts['riskDistributionChart']) {
+            charts['riskDistributionChart'].data.datasets[0].data = [rd.high, rd.medium, rd.low];
+            charts['riskDistributionChart'].update('active');
+        }
+    } catch (e) { console.warn('refreshStats failed:', e); }
+}
+ 
+const STATUS_LABEL = {
+    approved: 'Approved', rejected: 'Rejected',
+    investigating: 'Investigating', pending: 'Pending', reviewed: 'Reviewed',
+};
+ 
+function patchRowStatus(txId, newStatus) {
+    document.querySelectorAll(`tr[data-txid="${txId}"] .status-badge`).forEach(badge => {
+        badge.className   = `status-badge status-${newStatus}`;
+        badge.textContent = STATUS_LABEL[newStatus] || newStatus;
+    });
+}
+ 
+document.addEventListener('DOMContentLoaded', () => {
+ 
+    initChart('alertsOverTimeChart', {
+        type: 'line',
+        data: {
+            labels: (chartData.alerts_over_time || []).map(i => i.date),
+            datasets: [{
+                label: 'Alerts',
+                data:  (chartData.alerts_over_time || []).map(i => i.count),
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56,189,248,0.08)',
+                tension: 0.3,
+                fill: true,
+                pointBackgroundColor: '#38bdf8',
+                pointRadius: 3,
+            }],
+        },
+        options: commonOptions,
+    });
+ 
+    initChart('riskDistributionChart', {
+        type: 'bar',
+        data: {
+            labels: ['High', 'Medium', 'Low'],
+            datasets: [{
+                label: 'Count',
+                data: [
+                    chartData.risk_distribution.high,
+                    chartData.risk_distribution.medium,
+                    chartData.risk_distribution.low,
+                ],
+                backgroundColor: ['rgba(248,113,113,0.7)', 'rgba(251,191,36,0.7)', 'rgba(74,222,128,0.7)'],
+                borderColor:     ['#f87171', '#fbbf24', '#4ade80'],
+                borderWidth: 1,
+                borderRadius: 4,
+            }],
+        },
+        options: commonOptions,
+    });
+ 
+    initChart('fraudLegitPendingChart', {
+        type: 'doughnut',
+        data: {
+            labels: ['Fraud', 'Legit', 'Pending'],
+            datasets: [{
+                data: [
+                    chartData.fraud_legit_pending.fraud,
+                    chartData.fraud_legit_pending.legit,
+                    chartData.fraud_legit_pending.pending,
+                ],
+                backgroundColor: ['rgba(248,113,113,0.7)', 'rgba(74,222,128,0.7)', 'rgba(251,191,36,0.7)'],
+                borderColor: ['#f87171', '#4ade80', '#fbbf24'],
+                borderWidth: 1,
+            }],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: commonOptions.plugins,
+        },
+    });
+ 
+    initChart('alertsByDimensionChart', {
+        type: 'bar',
+        data: {
+            labels: chartData.alerts_by_dimension.labels || [],
+            datasets: [{
+                label: 'Alerts',
+                data:  chartData.alerts_by_dimension.counts || [],
+                backgroundColor: 'rgba(167,139,250,0.7)',
+                borderColor: '#a78bfa',
+                borderWidth: 1,
+                borderRadius: 4,
+            }],
+        },
+        options: commonOptions,
+    });
+ 
+    // Per-row action buttons
+    document.querySelectorAll('.action-btn').forEach(button => {
+        button.addEventListener('click', async () => {
+            const txId      = button.dataset.id;
+            const actionUrl = button.dataset.url;
+            const action    = button.dataset.action;
+            if (!txId || !action || !actionUrl) return;
+            const optimisticStatus = { reject: 'rejected', approve: 'approved', investigate: 'investigating' }[action];
+            if (optimisticStatus) patchRowStatus(txId, optimisticStatus);
+            const rowBtns = button.closest('tr')?.querySelectorAll('.action-btn');
+            rowBtns?.forEach(b => b.disabled = true);
+            try {
+                const result = await postJson(actionUrl, { action });
+                if (!result.success) {
+                    alert(result.error || 'Action failed');
+                    rowBtns?.forEach(b => b.disabled = false);
+                    return;
+                }
+                await refreshStats();
+            } catch (err) {
+                alert('Network error while applying action.');
+                rowBtns?.forEach(b => b.disabled = false);
+            }
+        });
+    });
+ 
+    // Bulk actions
+    const selectAll      = document.getElementById('select-all');
+    const bulkSelect     = document.getElementById('bulk-action');
+    const bulkApply      = document.getElementById('apply-bulk');
+    const selectionCount = document.getElementById('selection-count');
+ 
+    const updateBulkState = () => {
+        const n = document.querySelectorAll('.tx-checkbox:checked').length;
+        selectionCount.textContent = `${n} selected`;
+        bulkApply.disabled = !(n > 0 && bulkSelect.value);
+    };
+ 
+    selectAll?.addEventListener('change', () => {
+        document.querySelectorAll('.tx-checkbox').forEach(cb => cb.checked = selectAll.checked);
+        updateBulkState();
+    });
+    document.querySelectorAll('.tx-checkbox').forEach(cb => cb.addEventListener('change', updateBulkState));
+    bulkSelect.addEventListener('change', updateBulkState);
+ 
+    bulkApply.addEventListener('click', async () => {
+        const action = bulkSelect.value;
+        const selectedIds = [...new Set(
+            [...document.querySelectorAll('.tx-checkbox:checked')].map(cb => Number(cb.value))
+        )].filter(Boolean);
+        if (!selectedIds.length) { alert('Please select at least one transaction.'); return; }
+        if (!action)             { alert('Please select a bulk action first.');       return; }
+        const bulkStatusMap = { fraud: 'rejected', legit: 'approved', escalate: 'investigating' };
+        const newStatus = bulkStatusMap[action];
+        document.querySelectorAll('.tx-checkbox:checked').forEach(cb => {
+            const txId = cb.closest('tr')?.dataset.txid;
+            if (txId && newStatus) patchRowStatus(txId, newStatus);
+        });
+        bulkApply.disabled = true;
+        try {
+            const result = await postJson(bulkActionUrl, { action, ids: selectedIds });
+            if (!result.success) {
+                alert(result.error || 'Bulk action failed.');
+                bulkApply.disabled = false;
+                return;
+            }
+            document.querySelectorAll('.tx-checkbox').forEach(cb => cb.checked = false);
+            if (selectAll) selectAll.checked = false;
+            updateBulkState();
+            await refreshStats();
+        } catch (err) {
+            alert('Network error while applying bulk action.');
+            bulkApply.disabled = false;
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

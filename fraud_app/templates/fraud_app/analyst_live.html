@@ -1,0 +1,716 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Live Analyst Monitor - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap');
+ 
+    :root {
+        --dev-bg: #080b14;
+        --dev-surface: #0d1220;
+        --dev-card: #111827;
+        --dev-border: rgba(56, 189, 248, 0.12);
+        --dev-border-bright: rgba(56, 189, 248, 0.35);
+        --dev-cyan: #38bdf8;
+        --dev-cyan-dim: rgba(56, 189, 248, 0.08);
+        --dev-green: #4ade80;
+        --dev-green-dim: rgba(74, 222, 128, 0.08);
+        --dev-red: #f87171;
+        --dev-red-dim: rgba(248, 113, 113, 0.08);
+        --dev-amber: #fbbf24;
+        --dev-amber-dim: rgba(251, 191, 36, 0.08);
+        --dev-purple: #a78bfa;
+        --dev-text: #e2e8f0;
+        --dev-muted: #64748b;
+        --dev-mono: 'JetBrains Mono', monospace;
+        --dev-sans: 'Syne', sans-serif;
+    }
+ 
+    .dev-wrapper {
+        font-family: var(--dev-mono);
+        min-height: 100vh;
+        padding: 2rem 1.5rem;
+        position: relative;
+    }
+ 
+    .dev-wrapper::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+    }
+ 
+    .dev-wrapper > * { position: relative; z-index: 1; }
+ 
+    /* Header */
+    .dev-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--dev-border);
+        animation: fadeUp 0.4s ease both;
+        flex-wrap: wrap;
+    }
+ 
+    .dev-label {
+        font-size: 0.65rem;
+        letter-spacing: 0.2em;
+        color: var(--dev-cyan);
+        text-transform: uppercase;
+        margin-bottom: 0.4rem;
+        opacity: 0.8;
+    }
+ 
+    .dev-title {
+        font-family: var(--dev-sans);
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--dev-text);
+        margin: 0;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+ 
+    .dev-title span { color: var(--dev-cyan); }
+    .dev-subtitle { font-size: 0.75rem; color: var(--dev-muted); margin-top: 0.4rem; }
+ 
+    /* Stream controls */
+    .stream-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+    }
+ 
+    .dev-btn {
+        font-family: var(--dev-mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        border: 1px solid;
+        cursor: pointer;
+        transition: all 0.15s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: transparent;
+    }
+ 
+    .dev-btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+ 
+    .dev-btn-start {
+        color: var(--dev-green);
+        border-color: rgba(74, 222, 128, 0.3);
+        background: rgba(74, 222, 128, 0.08);
+    }
+    .dev-btn-start:hover { background: rgba(74, 222, 128, 0.15); border-color: var(--dev-green); }
+ 
+    .dev-btn-stop {
+        color: var(--dev-red);
+        border-color: rgba(248, 113, 113, 0.3);
+        background: rgba(248, 113, 113, 0.08);
+    }
+    .dev-btn-stop:hover { background: rgba(248, 113, 113, 0.15); border-color: var(--dev-red); }
+ 
+    .dev-btn-reset {
+        color: var(--dev-purple);
+        border-color: rgba(167, 139, 250, 0.3);
+        background: rgba(167, 139, 250, 0.08);
+    }
+    .dev-btn-reset:hover { background: rgba(167, 139, 250, 0.15); border-color: var(--dev-purple); }
+ 
+    .dev-btn-sm { padding: 0.3rem 0.65rem; font-size: 0.67rem; }
+ 
+    .dev-btn-ghost {
+        color: var(--dev-muted);
+        border-color: var(--dev-border);
+    }
+    .dev-btn-ghost:hover { background: rgba(255,255,255,0.04); color: var(--dev-text); border-color: rgba(255,255,255,0.15); }
+ 
+    .dev-btn-approve  { color: var(--dev-green);  border-color: rgba(74,222,128,0.3);  background: rgba(74,222,128,0.06); }
+    .dev-btn-reject   { color: var(--dev-red);    border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.06); }
+    .dev-btn-escalate { color: var(--dev-amber);  border-color: rgba(251,191,36,0.3);  background: rgba(251,191,36,0.06); }
+    .dev-btn-case     { color: var(--dev-purple); border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.06); }
+ 
+    /* Stream status indicator */
+    .stream-status {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.72rem;
+        color: var(--dev-muted);
+        padding: 0.4rem 0.85rem;
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        background: var(--dev-surface);
+    }
+ 
+    .live-dot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--dev-green);
+        box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+        animation: pulse-live 1.8s infinite;
+        flex-shrink: 0;
+    }
+ 
+    .live-dot.stopped {
+        background: var(--dev-red);
+        box-shadow: none;
+        animation: none;
+    }
+ 
+    @keyframes pulse-live {
+        0%   { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); }
+        70%  { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+    }
+ 
+    /* KPI Strip */
+    .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        animation: fadeUp 0.4s ease 0.1s both;
+    }
+ 
+    .stat-chip {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+ 
+    .stat-chip::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 2px;
+    }
+ 
+    .stat-chip.cyan::before   { background: var(--dev-cyan); }
+    .stat-chip.red::before    { background: var(--dev-red); }
+    .stat-chip.green::before  { background: var(--dev-green); }
+    .stat-chip.amber::before  { background: var(--dev-amber); }
+    .stat-chip:hover { border-color: var(--dev-border-bright); }
+ 
+    .stat-chip-label {
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.4rem;
+    }
+ 
+    .stat-chip-value {
+        font-family: var(--dev-sans);
+        font-size: 1.8rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+ 
+    .stat-chip.cyan  .stat-chip-value { color: var(--dev-cyan); }
+    .stat-chip.red   .stat-chip-value { color: var(--dev-red); }
+    .stat-chip.green .stat-chip-value { color: var(--dev-green); }
+    .stat-chip.amber .stat-chip-value { color: var(--dev-amber); }
+ 
+    /* Monitor grid */
+    .monitor-grid {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 1rem;
+        align-items: start;
+        animation: fadeUp 0.4s ease 0.15s both;
+    }
+ 
+    /* Panel */
+    .panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+ 
+    .panel:hover { border-color: var(--dev-border-bright); }
+ 
+    .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid var(--dev-border);
+        background: rgba(56, 189, 248, 0.03);
+    }
+ 
+    .panel-header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+ 
+    .panel-title-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--dev-cyan);
+        animation: pulse-dot 2s infinite;
+        flex-shrink: 0;
+    }
+ 
+    .panel-title {
+        font-size: 0.7rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        font-weight: 500;
+    }
+ 
+    /* Table */
+    .dev-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+ 
+    .dev-table thead tr { border-bottom: 1px solid var(--dev-border); }
+ 
+    .dev-table th {
+        padding: 0.6rem 0.9rem;
+        text-align: left;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+ 
+    .dev-table td {
+        padding: 0.65rem 0.9rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+    }
+ 
+    .dev-table tbody tr:last-child td { border-bottom: none; }
+    .dev-table tbody tr:hover td { background: rgba(56,189,248,0.03); }
+ 
+    .dev-table a { color: var(--dev-cyan); text-decoration: none; }
+    .dev-table a:hover { text-decoration: underline; }
+ 
+    /* Badges */
+    .risk-badge, .status-pill {
+        font-size: 0.6rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.25rem 0.55rem;
+        border-radius: 3px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+ 
+    .risk-high   { background: var(--dev-red-dim);   color: var(--dev-red);   border: 1px solid rgba(248,113,113,0.25); }
+    .risk-medium { background: var(--dev-amber-dim);  color: var(--dev-amber); border: 1px solid rgba(251,191,36,0.25); }
+    .risk-low    { background: var(--dev-green-dim);  color: var(--dev-green); border: 1px solid rgba(74,222,128,0.25); }
+    .status-pill { background: var(--dev-cyan-dim);   color: var(--dev-cyan);  border: 1px solid rgba(56,189,248,0.2); }
+ 
+    .action-cell { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+ 
+    /* Chart */
+    .chart-wrap { padding: 1.25rem; height: 280px; }
+ 
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 2.5rem;
+        color: var(--dev-muted);
+        font-size: 0.75rem;
+    }
+ 
+    /* Notification stack */
+    .notification-stack {
+        position: fixed;
+        top: 5.5rem;
+        right: 1.25rem;
+        z-index: 1080;
+        display: grid;
+        gap: 0.6rem;
+        width: min(360px, calc(100vw - 2rem));
+    }
+ 
+    .fraud-alert {
+        background: #1a0d10;
+        color: #fecdd3;
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        border-left: 3px solid var(--dev-red);
+        border-radius: 6px;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.4);
+        padding: 0.85rem 1rem;
+        font-size: 0.75rem;
+        font-family: var(--dev-mono);
+        animation: slideIn 0.2s ease;
+    }
+ 
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(20px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+ 
+    /* Animations */
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.8); }
+    }
+ 
+    @media (max-width: 1024px) {
+        .monitor-grid { grid-template-columns: 1fr; }
+        .stat-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+ 
+    @media (max-width: 640px) {
+        .dev-header { flex-direction: column; }
+        .stat-strip { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+<div class="notification-stack" id="notificationStack"></div>
+ 
+<div class="dev-wrapper">
+ 
+    <!-- Header -->
+    <div class="dev-header">
+        <div>
+            <div class="dev-label">// real-time feed</div>
+            <h1 class="dev-title">Live <span>Monitor</span></h1>
+            <p class="dev-subtitle">Real-time transaction flow and fraud alerts</p>
+        </div>
+        <div class="stream-controls">
+            <button class="dev-btn dev-btn-start" id="startBtn" type="button">
+                <i class="bi bi-play-fill"></i> Start
+            </button>
+            <button class="dev-btn dev-btn-stop" id="stopBtn" type="button">
+                <i class="bi bi-stop-fill"></i> Stop
+            </button>
+            <button class="dev-btn dev-btn-reset" id="resetBtn" type="button">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </button>
+            <div class="stream-status">
+                <span class="live-dot stopped" id="streamDot"></span>
+                <span id="streamStatus">Stopped</span>
+                <span id="lastUpdated" style="color:var(--dev-muted); margin-left:0.25rem;">· waiting...</span>
+            </div>
+        </div>
+    </div>
+ 
+    <!-- KPI Strip -->
+    <div class="stat-strip">
+        <div class="stat-chip cyan">
+            <div class="stat-chip-label">Total</div>
+            <div class="stat-chip-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-chip red">
+            <div class="stat-chip-label">Fraud</div>
+            <div class="stat-chip-value" id="statFraud">0</div>
+        </div>
+        <div class="stat-chip green">
+            <div class="stat-chip-label">Legit</div>
+            <div class="stat-chip-value" id="statLegit">0</div>
+        </div>
+        <div class="stat-chip amber">
+            <div class="stat-chip-label">Pending</div>
+            <div class="stat-chip-value" id="statPending">0</div>
+        </div>
+    </div>
+ 
+    <!-- Monitor Grid -->
+    <div class="monitor-grid">
+ 
+        <!-- Transactions Table -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-header-left">
+                    <span class="panel-title-dot"></span>
+                    <span class="panel-title">Recent Transactions</span>
+                </div>
+                <span style="font-size:0.65rem; color:var(--dev-muted);">Last 20</span>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="dev-table">
+                    <thead>
+                        <tr>
+                            <th>Transaction</th>
+                            <th>User</th>
+                            <th>Amount</th>
+                            <th>Risk Score</th>
+                            <th>Level</th>
+                            <th>Status</th>
+                            <th>Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionRows">
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <i class="bi bi-broadcast" style="font-size:1.5rem; display:block; margin-bottom:0.5rem; opacity:0.3;"></i>
+                                    No transactions yet — start the stream.
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+ 
+        <!-- Distribution Chart -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-header-left">
+                    <span class="panel-title-dot" style="background:var(--dev-purple);"></span>
+                    <span class="panel-title">Distribution</span>
+                </div>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="liveStatsChart"></canvas>
+            </div>
+        </div>
+ 
+    </div>
+</div>
+{% endblock %}
+ 
+{% block extra_js %}
+<script>
+    const seenFrauds = new Set();
+    let pollingTimer = null;
+    let visibleStopId = null;
+ 
+    const numberFormatter   = new Intl.NumberFormat();
+    const currencyFormatter = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
+    const timeFormatter     = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+ 
+    const chart = new Chart(document.getElementById('liveStatsChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Fraud', 'Legit', 'Pending'],
+            datasets: [{
+                data: [0, 0, 0],
+                backgroundColor: ['rgba(248,113,113,0.75)', 'rgba(74,222,128,0.75)', 'rgba(251,191,36,0.75)'],
+                borderColor: ['#f87171', '#4ade80', '#fbbf24'],
+                borderWidth: 1,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: '#94a3b8', font: { size: 11, family: "'JetBrains Mono', monospace" } }
+                }
+            }
+        }
+    });
+ 
+    function updateStats(stats) {
+        document.getElementById('statTotal').textContent   = numberFormatter.format(stats.total   || 0);
+        document.getElementById('statFraud').textContent   = numberFormatter.format(stats.fraud   || 0);
+        document.getElementById('statLegit').textContent   = numberFormatter.format(stats.legit   || 0);
+        document.getElementById('statPending').textContent = numberFormatter.format(stats.pending || 0);
+    }
+ 
+    function updateChart(stats) {
+        chart.data.datasets[0].data = [stats.fraud || 0, stats.legit || 0, stats.pending || 0];
+        chart.update();
+    }
+ 
+    function updateStreamStatus(stream) {
+        const running = stream && stream.user_is_running !== undefined
+            ? stream.user_is_running
+            : stream && stream.status === 'running';
+        document.getElementById('streamDot').classList.toggle('stopped', !running);
+        document.getElementById('streamStatus').textContent = running ? 'Running' : 'Stopped';
+        document.getElementById('startBtn').disabled = running;
+        document.getElementById('stopBtn').disabled  = !running;
+        document.getElementById('resetBtn').disabled = false;
+    }
+ 
+    function updatePollingPaused() {
+        document.getElementById('streamDot').classList.add('stopped');
+        document.getElementById('streamStatus').textContent = 'Paused';
+        document.getElementById('startBtn').disabled = false;
+        document.getElementById('stopBtn').disabled  = true;
+    }
+ 
+    function riskClass(level) { return `risk-${String(level || 'LOW').toLowerCase()}`; }
+ 
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, c =>
+            ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c])
+        );
+    }
+ 
+    function updateTable(transactions) {
+        const rows = document.getElementById('transactionRows');
+        if (!transactions.length) {
+            visibleStopId = null;
+            rows.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="bi bi-broadcast" style="font-size:1.5rem; display:block; margin-bottom:0.5rem; opacity:0.3;"></i>No transactions yet — start the stream.</div></td></tr>`;
+            return;
+        }
+        visibleStopId = null;
+        rows.innerHTML = transactions.map(tx => {
+            visibleStopId = Math.max(visibleStopId || 0, Number(tx.id || 0));
+            const created = new Date(tx.timestamp);
+            const txId    = escapeHtml(tx.transaction_id);
+            const user    = escapeHtml(tx.user);
+            const level   = escapeHtml(tx.risk_level);
+            const status  = escapeHtml(tx.status);
+            return `
+            <tr data-transaction-id="${txId}">
+                <td><a href="/transaction/${encodeURIComponent(tx.transaction_id)}/">${txId}</a></td>
+                <td style="color:var(--dev-muted);">${user}</td>
+                <td style="color:var(--dev-text); font-weight:500;">${currencyFormatter.format(tx.amount || 0)}</td>
+                <td style="color:var(--dev-amber);">${Number(tx.risk_score || 0).toFixed(3)}</td>
+                <td><span class="risk-badge ${riskClass(tx.risk_level)}">${level}</span></td>
+                <td><span class="status-pill">${status}</span></td>
+                <td style="color:var(--dev-muted); font-size:0.68rem; white-space:nowrap;">${timeFormatter.format(created)}</td>
+                <td>
+                    <div class="action-cell">
+                        <button class="dev-btn dev-btn-approve dev-btn-sm" data-live-action="approve"      data-transaction-id="${txId}" type="button">Legit</button>
+                        <button class="dev-btn dev-btn-reject  dev-btn-sm" data-live-action="reject"       data-transaction-id="${txId}" type="button">Fraud</button>
+                        <button class="dev-btn dev-btn-escalate dev-btn-sm" data-live-action="investigating" data-transaction-id="${txId}" type="button">Escalate</button>
+                        <button class="dev-btn dev-btn-case    dev-btn-sm" data-add-case                   data-transaction-id="${txId}" type="button">+ Case</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+ 
+    async function handleLiveAction(button) {
+        const action        = button.dataset.liveAction;
+        const transactionId = button.dataset.transactionId;
+        const row           = button.closest('tr');
+        button.disabled     = true;
+        const response = await fetch('/api/live/action/', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, transaction_id: transactionId })
+        });
+        if (!response.ok) { button.disabled = false; throw new Error(`Action failed: ${response.status}`); }
+        if (row) row.remove();
+        await loadLiveAlerts();
+    }
+ 
+    function showFraudAlert(tx) {
+        const stack = document.getElementById('notificationStack');
+        const el    = document.createElement('div');
+        el.className   = 'fraud-alert';
+        el.textContent = `⚠ Fraud detected: ${tx.transaction_id} (${currencyFormatter.format(tx.amount || 0)})`;
+        stack.prepend(el);
+        window.setTimeout(() => el.remove(), 4000);
+    }
+ 
+    function showFraudNotification(frauds) {
+        frauds.forEach(tx => {
+            if (seenFrauds.has(tx.transaction_id)) return;
+            seenFrauds.add(tx.transaction_id);
+            showFraudAlert(tx);
+        });
+    }
+ 
+    async function loadLiveAlerts() {
+        try {
+            const res = await fetch('/api/live/data/', { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+            const data = await res.json();
+            updateStats(data.stats || {});
+            updateTable(data.recent_transactions || []);
+            updateChart(data.stats || {});
+            updateStreamStatus(data.stream || {});
+            if (data.stream && data.stream.user_is_running) startPolling();
+            showFraudNotification(data.new_frauds || []);
+            document.getElementById('lastUpdated').textContent = `· ${timeFormatter.format(new Date())}`;
+        } catch (error) {
+            document.getElementById('lastUpdated').textContent = '· feed unavailable';
+            console.error(error);
+        }
+    }
+ 
+    async function controlStream(action) {
+        const endpoints = { start: '/api/live/start/', stop: '/api/live/stop/', reset: '/api/live/reset/' };
+        const res = await fetch(endpoints[action], {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify(action === 'stop' ? { stop_id: visibleStopId } : {})
+        });
+        if (!res.ok) throw new Error(`Control request failed: ${res.status}`);
+        const data = await res.json();
+        updateStreamStatus(data.stream || { status: data.status });
+        if (action === 'start' || action === 'reset') {
+            if (action === 'reset') {
+                seenFrauds.clear(); visibleStopId = null;
+                updateStats({ total: 0, fraud: 0, legit: 0, pending: 0 });
+                updateTable([]);
+                updateChart({ fraud: 0, legit: 0, pending: 0 });
+            }
+            startPolling();
+            await loadLiveAlerts();
+            return;
+        }
+        stopPolling();
+        updatePollingPaused();
+        document.getElementById('lastUpdated').textContent = '· polling paused';
+    }
+ 
+    function startPolling() {
+        if (pollingTimer) return;
+        pollingTimer = window.setInterval(loadLiveAlerts, 2000);
+    }
+ 
+    function stopPolling() {
+        if (!pollingTimer) return;
+        window.clearInterval(pollingTimer);
+        pollingTimer = null;
+    }
+ 
+    const onErr = (label) => (err) => {
+        document.getElementById('lastUpdated').textContent = `· ${label} failed`;
+        console.error(err);
+    };
+ 
+    document.getElementById('startBtn').onclick = () => controlStream('start').catch(onErr('start'));
+    document.getElementById('stopBtn').onclick  = () => controlStream('stop').catch(onErr('stop'));
+    document.getElementById('resetBtn').onclick = () => controlStream('reset').catch(onErr('reset'));
+ 
+    document.getElementById('transactionRows').addEventListener('click', event => {
+        const caseBtn = event.target.closest('[data-add-case]');
+        if (caseBtn) {
+            window.location.href = `/transaction/${encodeURIComponent(caseBtn.dataset.transactionId)}/add-to-case/`;
+            return;
+        }
+        const btn = event.target.closest('[data-live-action]');
+        if (!btn) return;
+        handleLiveAction(btn).catch(onErr('action'));
+    });
+ 
+    loadLiveAlerts();
+</script>
+{% endblock %}

@@ -1,0 +1,372 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Case {{ case.case_id }} - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── Status & Priority badges ─────────────────────────── */
+    .case-status-badge, .case-priority-badge {
+        font-family: var(--dev-mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.3rem 0.7rem;
+        border-radius: 4px;
+        font-weight: 600;
+        white-space: nowrap;
+        border: 1px solid;
+    }
+ 
+    .status-open         { background: var(--dev-cyan-dim);          color: var(--dev-cyan);   border-color: rgba(56,189,248,0.2); }
+    .status-in_progress  { background: var(--dev-amber-dim);         color: var(--dev-amber);  border-color: rgba(251,191,36,0.25); }
+    .status-closed       { background: var(--dev-green-dim);         color: var(--dev-green);  border-color: rgba(74,222,128,0.25); }
+    .status-escalated    { background: var(--dev-red-dim);           color: var(--dev-red);    border-color: rgba(248,113,113,0.25); }
+ 
+    .priority-critical   { background: rgba(248,113,113,0.15); color: var(--dev-red);    border-color: rgba(248,113,113,0.4); }
+    .priority-high       { background: rgba(251,191,36,0.12);  color: var(--dev-amber);  border-color: rgba(251,191,36,0.35); }
+    .priority-medium     { background: rgba(167,139,250,0.1);  color: var(--dev-purple); border-color: rgba(167,139,250,0.3); }
+    .priority-low        { background: var(--dev-green-dim);   color: var(--dev-green);  border-color: rgba(74,222,128,0.25); }
+ 
+    /* ── Layout ───────────────────────────────────────────── */
+    .case-layout {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 1rem;
+        align-items: start;
+    }
+ 
+    /* ── Detail rows ──────────────────────────────────────── */
+    .detail-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid rgba(56,189,248,0.05);
+    }
+ 
+    .detail-row:last-child { border-bottom: none; }
+ 
+    .detail-label {
+        font-size: 0.6rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+    }
+ 
+    .detail-value {
+        font-size: 0.78rem;
+        color: var(--dev-text);
+    }
+ 
+    /* ── Transaction items ────────────────────────────────── */
+    .txn-item {
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-left: 3px solid var(--dev-cyan);
+        border-radius: 6px;
+        padding: 0.85rem 1rem;
+        margin-bottom: 0.5rem;
+        transition: border-color 0.15s, background 0.15s;
+    }
+ 
+    .txn-item:hover {
+        background: rgba(56,189,248,0.04);
+        border-color: rgba(56,189,248,0.25);
+    }
+ 
+    .txn-item:last-child { margin-bottom: 0; }
+ 
+    .txn-id {
+        font-size: 0.78rem;
+        color: var(--dev-cyan);
+        text-decoration: none;
+        font-weight: 500;
+    }
+ 
+    .txn-id:hover { text-decoration: underline; color: var(--dev-cyan); }
+ 
+    .txn-user {
+        font-size: 0.7rem;
+        color: var(--dev-muted);
+        margin-left: 0.5rem;
+    }
+ 
+    .txn-amount {
+        font-family: var(--dev-sans);
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--dev-text);
+    }
+ 
+    .txn-time {
+        font-size: 0.65rem;
+        color: var(--dev-muted);
+        margin-top: 0.1rem;
+    }
+ 
+    .txn-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.5rem;
+        flex-wrap: wrap;
+    }
+ 
+    /* ── Scrollable table wrapper ─────────────────────────── */
+    .txn-scroll {
+        max-height: 220px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(56,189,248,0.2) transparent;
+    }
+ 
+    .txn-scroll::-webkit-scrollbar { width: 4px; }
+    .txn-scroll::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.2); border-radius: 2px; }
+ 
+    /* ── Inner checkbox table ─────────────────────────────── */
+    .link-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+    .link-table th {
+        font-size: 0.6rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        padding: 0.4rem 0.5rem;
+        border-bottom: 1px solid var(--dev-border);
+        text-align: left;
+    }
+    .link-table td {
+        padding: 0.45rem 0.5rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+    }
+    .link-table tbody tr:last-child td { border-bottom: none; }
+    .link-table input[type="checkbox"] {
+        accent-color: var(--dev-cyan);
+        width: 13px; height: 13px; cursor: pointer;
+    }
+ 
+    /* ── Textarea ─────────────────────────────────────────── */
+    .dev-textarea {
+        width: 100%;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        padding: 0.55rem 0.85rem;
+        color: var(--dev-text);
+        font-family: var(--dev-mono);
+        font-size: 0.75rem;
+        outline: none;
+        resize: vertical;
+        min-height: 80px;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+ 
+    .dev-textarea:focus {
+        border-color: rgba(56,189,248,0.4);
+        box-shadow: 0 0 0 3px rgba(56,189,248,0.06);
+    }
+ 
+    .dev-textarea::placeholder { color: var(--dev-muted); }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+ 
+    @media (max-width: 900px) {
+        .case-layout { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+        <a href="{% url 'fraud_app:cases' %}" class="dev-btn dev-btn-ghost dev-btn-sm" style="margin-bottom:0.75rem; display:inline-flex;">
+            <i class="bi bi-arrow-left"></i> Back to Cases
+        </a>
+        <div class="dev-page-label">// case detail</div>
+        <h1 class="dev-page-title">{{ case.title }}</h1>
+        <p class="dev-page-subtitle">Case ID: {{ case.case_id }}</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-top:0.25rem;">
+        <span class="case-status-badge status-{{ case.status }}">{{ case.get_status_display }}</span>
+        <span class="case-priority-badge priority-{{ case.priority }}">{{ case.get_priority_display }}</span>
+    </div>
+</div>
+ 
+<!-- Two-column layout -->
+<div class="case-layout">
+ 
+    <!-- LEFT COLUMN ── Details + Actions -->
+    <div style="display:flex; flex-direction:column; gap:1rem;">
+ 
+        <!-- Case Details -->
+        <div class="dev-card anim-2">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Case Details
+                </div>
+            </div>
+            <div class="dev-card-body">
+ 
+                <div class="detail-row">
+                    <span class="detail-label">Created By</span>
+                    <span class="detail-value">{{ case.created_by.username|default:"Unknown" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Assigned To</span>
+                    <span class="detail-value">{{ case.assigned_to.username|default:"Unassigned" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Created At</span>
+                    <span class="detail-value">{{ case.created_at }}</span>
+                </div>
+                {% if case.closed_at %}
+                <div class="detail-row">
+                    <span class="detail-label">Closed At</span>
+                    <span class="detail-value">{{ case.closed_at }}</span>
+                </div>
+                {% endif %}
+                <div class="detail-row">
+                    <span class="detail-label">Transactions</span>
+                    <span class="detail-value">{{ case.transactions.count }}</span>
+                </div>
+                {% if case.description %}
+                <div class="detail-row">
+                    <span class="detail-label">Description</span>
+                    <span class="detail-value" style="color:var(--dev-muted); font-size:0.73rem; line-height:1.5;">{{ case.description }}</span>
+                </div>
+                {% endif %}
+ 
+            </div>
+        </div>
+ 
+        <!-- Actions -->
+        <div class="dev-card anim-3">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                    Actions
+                </div>
+            </div>
+            <div class="dev-card-body">
+                <form method="POST" action="{% url 'fraud_app:case_action' case.case_id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_status">
+ 
+                    <div style="margin-bottom:0.85rem;">
+                        <label class="dev-label">Update Status</label>
+                        <select name="status" class="dev-select">
+                            <option value="open"        {% if case.status == 'open'        %}selected{% endif %}>Open</option>
+                            <option value="in_progress" {% if case.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                            <option value="closed"      {% if case.status == 'closed'      %}selected{% endif %}>Closed</option>
+                            <option value="escalated"   {% if case.status == 'escalated'   %}selected{% endif %}>Escalated</option>
+                        </select>
+                    </div>
+ 
+                    <div style="margin-bottom:0.85rem;">
+                        <label class="dev-label">Add Note</label>
+                        <textarea name="notes" class="dev-textarea" placeholder="Add a note..."></textarea>
+                    </div>
+ 
+                    <div style="margin-bottom:1rem;">
+                        <label class="dev-label">Linked Transactions</label>
+                        <div class="txn-scroll" style="background:var(--dev-surface); border:1px solid var(--dev-border); border-radius:6px; padding:0.25rem;">
+                            <table class="link-table">
+                                <thead>
+                                    <tr>
+                                        <th></th>
+                                        <th>TX ID</th>
+                                        <th>Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for tx in transactions %}
+                                    <tr>
+                                        <td><input type="checkbox" name="transaction_ids" value="{{ tx.transaction_id }}" checked></td>
+                                        <td style="color:var(--dev-cyan);">{{ tx.transaction_id }}</td>
+                                        <td style="color:var(--dev-text);">${{ tx.amount|floatformat:2 }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="3" style="color:var(--dev-muted); text-align:center; padding:0.75rem 0;">
+                                            No linked transactions
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+ 
+                    <button type="submit" class="dev-btn dev-btn-primary" style="width:100%; justify-content:center;">
+                        <i class="bi bi-check2"></i> Update Case
+                    </button>
+                </form>
+ 
+                {% if case.status != 'closed' %}
+                <form method="POST" action="{% url 'fraud_app:case_action' case.case_id %}" style="margin-top:0.5rem;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="close">
+                    <button type="submit" class="dev-btn dev-btn-success" style="width:100%; justify-content:center;">
+                        <i class="bi bi-x-circle"></i> Close Case
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+ 
+    </div><!-- /LEFT -->
+ 
+    <!-- RIGHT COLUMN ── Related Transactions -->
+    <div class="dev-card anim-2">
+        <div class="dev-card-header">
+            <div class="dev-card-title">
+                <span class="dev-card-title-dot" style="background:var(--dev-purple);"></span>
+                Related Transactions
+            </div>
+            <span style="font-size:0.65rem; color:var(--dev-muted);">{{ case.transactions.count }} total</span>
+        </div>
+        <div class="dev-card-body">
+ 
+            {% for tx in transactions %}
+            <div class="txn-item">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                    <div>
+                        <a href="{% url 'fraud_app:transaction_detail' tx.transaction_id %}" class="txn-id">
+                            {{ tx.transaction_id }}
+                        </a>
+                        <span class="txn-user">{{ tx.user_id }}</span>
+                    </div>
+                    <div style="text-align:right; flex-shrink:0;">
+                        <div class="txn-amount">${{ tx.amount|floatformat:2 }}</div>
+                        <div class="txn-time">{{ tx.timestamp|date:"M d, H:i" }}</div>
+                    </div>
+                </div>
+                <div class="txn-meta">
+                    <span class="dev-badge
+                        {% if tx.risk_level == 'HIGH' %}badge-red
+                        {% elif tx.risk_level == 'MEDIUM' %}badge-amber
+                        {% else %}badge-green{% endif %}">
+                        {{ tx.risk_level }} &mdash; {{ tx.fraud_probability|floatformat:0 }}%
+                    </span>
+                    <span class="dev-badge badge-purple">{{ tx.get_status_display }}</span>
+                </div>
+            </div>
+            {% empty %}
+            <div class="dev-empty">
+                <i class="bi bi-inbox"></i>
+                <h3>No transactions yet</h3>
+                <p>No transactions have been linked to this case.</p>
+            </div>
+            {% endfor %}
+ 
+        </div>
+    </div><!-- /RIGHT -->
+ 
+</div>
+{% endblock %}

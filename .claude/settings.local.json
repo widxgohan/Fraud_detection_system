@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python manage.py makemigrations fraud_app --name updated_models)",
+      "Bash(python manage.py makemigrations fraud_app --no-input)",
+      "Bash(python manage.py makemigrations fraud_app)",
+      "Bash(where python:*)",
+      "Bash(dir \"C:\\\\Python*\")",
+      "Bash(ls -la /c/Python*)",
+      "Bash(py:*)",
+      "Bash(cmd:*)",
+      "Bash(dir \"C:\\\\Users\\\\walid\\\\AppData\\\\Local\\\\Programs\\\\Python\")",
+      "Bash(dir \"C:\\\\Program Files\\\\Python\")",
+      "Read(//c/Users/walid/AppData/Local/Programs/Python/**)",
+      "Read(//c/Program Files/**)",
+      "Bash(/c/Users/walid/AppData/Local/Programs/Python/Python313/python.exe:*)",
+      "Bash(cmd.exe:*)",
+      "Bash(set DJANGO_SETTINGS_MODULE=fraud_detection_project.settings)",
+      "Bash(rm -f db.sqlite3)",
+      "Bash(rm -rf fraud_app/migrations/0001_initial.py fraud_app/migrations/0002_*.py)",
+      "Bash(export DJANGO_SETTINGS_MODULE=fraud_detection_project.settings)",
+      "Bash(python -c \"import django; django.setup\\(\\); from django.urls import get_resolver; resolver = get_resolver\\(\\); print\\(resolver.url_patterns\\)\")"
+    ]
+  }
+}

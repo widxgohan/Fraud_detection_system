@@ -1,0 +1,244 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Create Case - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    .create-layout {
+        display: grid;
+        grid-template-columns: 1fr 280px;
+        gap: 1rem;
+        align-items: start;
+    }
+ 
+    /* ── Transaction picker table ─────────────────────────── */
+    .tx-picker-scroll {
+        max-height: 300px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(56,189,248,0.2) transparent;
+    }
+ 
+    .tx-picker-scroll::-webkit-scrollbar { width: 4px; }
+    .tx-picker-scroll::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.2); border-radius: 2px; }
+ 
+    .tx-picker-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+ 
+    .tx-picker-table th {
+        font-size: 0.6rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        padding: 0.45rem 0.6rem;
+        border-bottom: 1px solid var(--dev-border);
+        text-align: left;
+        position: sticky;
+        top: 0;
+        background: var(--dev-surface);
+        z-index: 1;
+    }
+ 
+    .tx-picker-table td {
+        padding: 0.5rem 0.6rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+    }
+ 
+    .tx-picker-table tbody tr:last-child td { border-bottom: none; }
+ 
+    .tx-picker-table tbody tr:hover td {
+        background: rgba(56,189,248,0.04);
+        cursor: pointer;
+    }
+ 
+    .tx-picker-table input[type="checkbox"] {
+        accent-color: var(--dev-cyan);
+        width: 13px; height: 13px; cursor: pointer;
+    }
+ 
+    .risk-badge-sm {
+        font-size: 0.58rem;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.45rem;
+        border-radius: 3px;
+        font-weight: 600;
+        border: 1px solid;
+    }
+ 
+    .risk-high   { background: var(--dev-red-dim);   color: var(--dev-red);   border-color: rgba(248,113,113,0.25); }
+    .risk-medium { background: var(--dev-amber-dim);  color: var(--dev-amber); border-color: rgba(251,191,36,0.25); }
+    .risk-low    { background: var(--dev-green-dim);  color: var(--dev-green); border-color: rgba(74,222,128,0.25); }
+ 
+    /* ── Tips card list ───────────────────────────────────── */
+    .tip-list {
+        list-style: none;
+        padding: 0; margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+    }
+ 
+    .tip-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        font-size: 0.73rem;
+        color: var(--dev-muted);
+        line-height: 1.5;
+    }
+ 
+    .tip-list li::before {
+        content: '//';
+        color: var(--dev-cyan);
+        font-size: 0.65rem;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+        opacity: 0.6;
+    }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+ 
+    @media (max-width: 860px) {
+        .create-layout { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="margin-bottom:1.5rem;">
+    <a href="{% url 'fraud_app:cases' %}" class="dev-btn dev-btn-ghost dev-btn-sm" style="margin-bottom:0.75rem; display:inline-flex;">
+        <i class="bi bi-arrow-left"></i> Back to Cases
+    </a>
+    <div class="dev-page-label">// case management</div>
+    <h1 class="dev-page-title">Create New <span>Case</span></h1>
+    <p class="dev-page-subtitle">Group related transactions for investigation</p>
+</div>
+ 
+<div class="create-layout">
+ 
+    <!-- MAIN FORM -->
+    <div class="dev-card anim-2">
+        <div class="dev-card-header">
+            <div class="dev-card-title">
+                <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                Case Information
+            </div>
+        </div>
+        <div class="dev-card-body">
+            <form method="POST">
+                {% csrf_token %}
+ 
+                <!-- Title -->
+                <div style="margin-bottom:1rem;">
+                    <label class="dev-label">Case Title <span style="color:var(--dev-red);">*</span></label>
+                    <input type="text" name="title" class="dev-input" required
+                           placeholder="Enter a descriptive title">
+                </div>
+ 
+                <!-- Description -->
+                <div style="margin-bottom:1rem;">
+                    <label class="dev-label">Description</label>
+                    <textarea name="description" class="dev-input"
+                              style="resize:vertical; min-height:90px; line-height:1.5;"
+                              placeholder="Describe the case..."></textarea>
+                </div>
+ 
+                <!-- Priority -->
+                <div style="margin-bottom:1.25rem;">
+                    <label class="dev-label">Priority</label>
+                    <select name="priority" class="dev-select">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+ 
+                <!-- Transaction Picker -->
+                <div style="margin-bottom:1.5rem;">
+                    <label class="dev-label" style="margin-bottom:0.6rem;">
+                        Link Transactions <span style="color:var(--dev-muted); font-size:0.6rem; letter-spacing:0.05em; text-transform:none;">(optional)</span>
+                    </label>
+                    <div class="tx-picker-scroll"
+                         style="background:var(--dev-surface); border:1px solid var(--dev-border); border-radius:6px;">
+                        <table class="tx-picker-table">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>Transaction ID</th>
+                                    <th>User</th>
+                                    <th>Amount</th>
+                                    <th>Risk</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for tx in transactions %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" name="transaction_ids" value="{{ tx.transaction_id }}">
+                                    </td>
+                                    <td style="color:var(--dev-cyan);">{{ tx.transaction_id }}</td>
+                                    <td style="color:var(--dev-muted);">{{ tx.user_id }}</td>
+                                    <td style="font-weight:500;">${{ tx.amount|floatformat:2 }}</td>
+                                    <td>
+                                        <span class="risk-badge-sm risk-{{ tx.risk_level|lower }}">
+                                            {{ tx.risk_level }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" style="text-align:center; color:var(--dev-muted); padding:1.25rem 0;">
+                                        No pending transactions available
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p style="font-size:0.65rem; color:var(--dev-muted); margin-top:0.4rem; letter-spacing:0.04em;">
+                        Select transactions to link to this case. More can be added later.
+                    </p>
+                </div>
+ 
+                <!-- Actions -->
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <button type="submit" class="dev-btn dev-btn-primary">
+                        <i class="bi bi-check2"></i> Create Case
+                    </button>
+                    <a href="{% url 'fraud_app:cases' %}" class="dev-btn dev-btn-ghost">
+                        <i class="bi bi-x"></i> Cancel
+                    </a>
+                </div>
+ 
+            </form>
+        </div>
+    </div>
+ 
+    <!-- TIPS SIDEBAR -->
+    <div class="dev-card anim-3">
+        <div class="dev-card-header">
+            <div class="dev-card-title">
+                <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                Tips
+            </div>
+        </div>
+        <div class="dev-card-body">
+            <ul class="tip-list">
+                <li>Group related suspicious transactions together for a clearer investigation trail.</li>
+                <li>Set priority based on potential financial impact and urgency.</li>
+                <li>Add detailed descriptions so other analysts can quickly understand the context.</li>
+                <li>You can link additional transactions to the case at any time after creation.</li>
+            </ul>
+        </div>
+    </div>
+ 
+</div>
+{% endblock %}

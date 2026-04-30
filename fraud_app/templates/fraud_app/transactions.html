@@ -1,0 +1,396 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Transactions - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── Filter bar ───────────────────────────────────────── */
+    .filter-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 2fr auto;
+        gap: 0.75rem;
+        align-items: end;
+    }
+ 
+    /* ── Transactions table ───────────────────────────────── */
+    .txn-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+ 
+    .txn-table th {
+        font-size: 0.58rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        padding: 0.55rem 0.85rem;
+        border-bottom: 1px solid var(--dev-border);
+        text-align: left;
+        white-space: nowrap;
+        background: var(--dev-surface);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+ 
+    .txn-table td {
+        padding: 0.6rem 0.85rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+ 
+    .txn-table tbody tr:last-child td { border-bottom: none; }
+ 
+    .txn-table tbody tr:hover td { background: rgba(56,189,248,0.03); cursor: pointer; }
+ 
+    .txn-id-link {
+        color: var(--dev-cyan);
+        text-decoration: none;
+        font-size: 0.7rem;
+        letter-spacing: 0.02em;
+    }
+ 
+    .txn-id-link:hover { opacity: 0.75; }
+ 
+    /* ── Risk badges ──────────────────────────────────────── */
+    .risk-badge {
+        font-size: 0.58rem;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        padding: 0.18rem 0.45rem;
+        border-radius: 3px;
+        font-weight: 700;
+        border: 1px solid;
+    }
+ 
+    .risk-high   { background: var(--dev-red-dim);   color: var(--dev-red);   border-color: rgba(248,113,113,0.25); }
+    .risk-medium { background: var(--dev-amber-dim);  color: var(--dev-amber); border-color: rgba(251,191,36,0.25); }
+    .risk-low    { background: var(--dev-green-dim);  color: var(--dev-green); border-color: rgba(74,222,128,0.25); }
+ 
+    /* ── Status badges ────────────────────────────────────── */
+    .status-badge {
+        font-size: 0.58rem;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        padding: 0.18rem 0.45rem;
+        border-radius: 3px;
+        font-weight: 600;
+        border: 1px solid;
+    }
+ 
+    .status-pending      { background: rgba(56,189,248,0.08); color: var(--dev-cyan);  border-color: rgba(56,189,248,0.2);  }
+    .status-approved     { background: var(--dev-green-dim);  color: var(--dev-green); border-color: rgba(74,222,128,0.2);  }
+    .status-rejected     { background: var(--dev-red-dim);    color: var(--dev-red);   border-color: rgba(248,113,113,0.2); }
+    .status-investigating{ background: var(--dev-amber-dim);  color: var(--dev-amber); border-color: rgba(251,191,36,0.2);  }
+ 
+    /* ── Row action buttons ───────────────────────────────── */
+    .row-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px; height: 26px;
+        border-radius: 4px;
+        border: 1px solid var(--dev-border);
+        background: transparent;
+        color: var(--dev-muted);
+        font-size: 0.72rem;
+        text-decoration: none;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+        cursor: pointer;
+    }
+ 
+    .row-action:hover {
+        border-color: rgba(56,189,248,0.35);
+        color: var(--dev-cyan);
+        background: rgba(56,189,248,0.06);
+    }
+ 
+    .row-action-case {
+        font-size: 0.6rem;
+        width: auto;
+        padding: 0 0.5rem;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+ 
+    /* ── Empty state ──────────────────────────────────────── */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 3.5rem 2rem;
+        gap: 0.75rem;
+    }
+ 
+    .empty-icon {
+        width: 56px; height: 56px;
+        border-radius: 50%;
+        background: rgba(56,189,248,0.06);
+        border: 1px solid rgba(56,189,248,0.15);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.3rem;
+        color: var(--dev-cyan);
+        margin-bottom: 0.25rem;
+    }
+ 
+    .empty-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--dev-text);
+    }
+ 
+    .empty-sub {
+        font-size: 0.72rem;
+        color: var(--dev-muted);
+    }
+ 
+    /* ── Pagination ───────────────────────────────────────── */
+    .dev-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        margin-top: 1.25rem;
+    }
+ 
+    .dev-page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px; height: 30px;
+        padding: 0 0.6rem;
+        border-radius: 4px;
+        border: 1px solid var(--dev-border);
+        background: transparent;
+        color: var(--dev-muted);
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+ 
+    .dev-page-btn:hover {
+        border-color: rgba(56,189,248,0.35);
+        color: var(--dev-cyan);
+        background: rgba(56,189,248,0.06);
+    }
+ 
+    .dev-page-btn.current {
+        border-color: rgba(56,189,248,0.4);
+        background: rgba(56,189,248,0.08);
+        color: var(--dev-cyan);
+        font-weight: 600;
+        cursor: default;
+    }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+ 
+    @media (max-width: 900px) {
+        .filter-bar { grid-template-columns: 1fr 1fr; }
+        .filter-bar > *:last-child { grid-column: span 2; }
+    }
+ 
+    @media (max-width: 560px) {
+        .filter-bar { grid-template-columns: 1fr; }
+        .filter-bar > *:last-child { grid-column: span 1; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="margin-bottom:1.25rem;">
+    <div class="dev-page-label">// transaction log</div>
+    <h1 class="dev-page-title">All <span>Transactions</span></h1>
+    <p class="dev-page-subtitle">Browse, filter, and search all transaction records</p>
+</div>
+ 
+<!-- Filters -->
+<div class="dev-card anim-1" style="margin-bottom:1rem;">
+    <div class="dev-card-header">
+        <div class="dev-card-title">
+            <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+            Filters
+        </div>
+    </div>
+    <div class="dev-card-body">
+        <form method="GET">
+            <div class="filter-bar">
+ 
+                <div>
+                    <label class="dev-label">Risk Level</label>
+                    <select name="risk_level" class="dev-select">
+                        <option value="">All</option>
+                        <option value="HIGH"   {% if risk_filter == 'HIGH'   %}selected{% endif %}>High</option>
+                        <option value="MEDIUM" {% if risk_filter == 'MEDIUM' %}selected{% endif %}>Medium</option>
+                        <option value="LOW"    {% if risk_filter == 'LOW'    %}selected{% endif %}>Low</option>
+                    </select>
+                </div>
+ 
+                <div>
+                    <label class="dev-label">Status</label>
+                    <select name="status" class="dev-select">
+                        <option value="">All</option>
+                        <option value="pending"       {% if status_filter == 'pending'       %}selected{% endif %}>Pending</option>
+                        <option value="approved"      {% if status_filter == 'approved'      %}selected{% endif %}>Approved</option>
+                        <option value="rejected"      {% if status_filter == 'rejected'      %}selected{% endif %}>Rejected</option>
+                        <option value="investigating" {% if status_filter == 'investigating' %}selected{% endif %}>Investigating</option>
+                    </select>
+                </div>
+ 
+                <div>
+                    <label class="dev-label">Sort By</label>
+                    <select name="sort" class="dev-select">
+                        <option value="-timestamp" {% if sort_by == '-timestamp' %}selected{% endif %}>Newest First</option>
+                        <option value="timestamp"  {% if sort_by == 'timestamp'  %}selected{% endif %}>Oldest First</option>
+                        <option value="-amount"    {% if sort_by == '-amount'    %}selected{% endif %}>Highest Amount</option>
+                        <option value="amount"     {% if sort_by == 'amount'     %}selected{% endif %}>Lowest Amount</option>
+                    </select>
+                </div>
+ 
+                <div>
+                    <label class="dev-label">Search</label>
+                    <input type="text" name="search" class="dev-input"
+                           placeholder="Transaction ID, User ID, Merchant…"
+                           value="{{ search_query }}">
+                </div>
+ 
+                <div>
+                    <button type="submit" class="dev-btn dev-btn-primary" style="width:100%; justify-content:center;">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                </div>
+ 
+            </div>
+        </form>
+    </div>
+</div>
+ 
+{% if no_data_uploaded %}
+ 
+<!-- Empty / no upload state -->
+<div class="dev-card anim-2">
+    <div class="dev-card-body">
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-cloud-upload"></i></div>
+            <div class="empty-title">No dataset uploaded yet</div>
+            <p class="empty-sub">Upload a CSV file to start seeing transaction data and alerts.</p>
+            <a href="{% url 'fraud_app:analyst_upload' %}" class="dev-btn dev-btn-primary" style="margin-top:0.5rem;">
+                <i class="bi bi-upload"></i> Upload Dataset
+            </a>
+        </div>
+    </div>
+</div>
+ 
+{% else %}
+ 
+<!-- Transactions Table -->
+<div class="dev-card anim-2">
+    <div class="dev-card-body" style="padding:0; overflow-x:auto;">
+        <table class="txn-table">
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>User</th>
+                    <th>Amount</th>
+                    <th>Risk Score</th>
+                    <th>Risk Level</th>
+                    <th>Status</th>
+                    <th>Country</th>
+                    <th>Timestamp</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in transactions %}
+                <tr>
+                    <td>
+                        <a href="{% url 'fraud_app:transaction_detail' transaction.transaction_id %}"
+                           class="txn-id-link">
+                            {{ transaction.transaction_id|truncatechars:12 }}
+                        </a>
+                    </td>
+                    <td style="color:var(--dev-muted);">{{ transaction.user_id }}</td>
+                    <td style="font-weight:500;">${{ transaction.amount|floatformat:2 }}</td>
+                    <td style="font-variant-numeric:tabular-nums;">
+                        {% if transaction.risk_score %}
+                            {{ transaction.risk_score|floatformat:2 }}
+                        {% elif transaction.fraud_probability %}
+                            {{ transaction.fraud_probability|floatformat:1 }}%
+                        {% else %}
+                            <span style="color:var(--dev-muted);">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if transaction.risk_level %}
+                            <span class="risk-badge risk-{{ transaction.risk_level|lower }}">{{ transaction.risk_level }}</span>
+                        {% else %}
+                            <span style="color:var(--dev-muted);">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ transaction.status|lower }}">
+                            {{ transaction.get_status_display }}
+                        </span>
+                    </td>
+                    <td style="color:var(--dev-muted);">{{ transaction.country_code }}</td>
+                    <td style="color:var(--dev-muted); font-size:0.68rem;">{{ transaction.timestamp|date:"M d, H:i" }}</td>
+                    <td>
+                        <div style="display:flex; gap:0.35rem; align-items:center;">
+                            <a href="{% url 'fraud_app:transaction_detail' transaction.transaction_id %}"
+                               class="row-action" title="View detail">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'fraud_app:add_to_case' transaction.transaction_id %}"
+                               class="row-action row-action-case" title="Add to case">
+                                <i class="bi bi-folder-plus"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state" style="padding:2.5rem 1rem;">
+                            <div class="empty-icon"><i class="bi bi-receipt"></i></div>
+                            <div class="empty-title">No transactions found</div>
+                            <p class="empty-sub">Try adjusting your filters or search query.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+ 
+<!-- Pagination -->
+{% if transactions.has_other_pages %}
+<nav class="dev-pagination anim-3">
+    {% if transactions.has_previous %}
+    <a class="dev-page-btn"
+       href="?page={{ transactions.previous_page_number }}&risk_level={{ risk_filter }}&status={{ status_filter }}&sort={{ sort_by }}&search={{ search_query }}">
+        <i class="bi bi-chevron-left" style="font-size:0.6rem;"></i>
+    </a>
+    {% endif %}
+ 
+    <span class="dev-page-btn current">
+        {{ transactions.number }} / {{ transactions.paginator.num_pages }}
+    </span>
+ 
+    {% if transactions.has_next %}
+    <a class="dev-page-btn"
+       href="?page={{ transactions.next_page_number }}&risk_level={{ risk_filter }}&status={{ status_filter }}&sort={{ sort_by }}&search={{ search_query }}">
+        <i class="bi bi-chevron-right" style="font-size:0.6rem;"></i>
+    </a>
+    {% endif %}
+</nav>
+{% endif %}
+ 
+{% endif %}
+ 
+{% endblock %}

@@ -1,0 +1,480 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Audit Trail - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap');
+ 
+    :root {
+        --dev-bg: #080b14;
+        --dev-surface: #0d1220;
+        --dev-card: #111827;
+        --dev-border: rgba(56, 189, 248, 0.12);
+        --dev-border-bright: rgba(56, 189, 248, 0.35);
+        --dev-cyan: #38bdf8;
+        --dev-cyan-dim: rgba(56, 189, 248, 0.08);
+        --dev-green: #4ade80;
+        --dev-green-dim: rgba(74, 222, 128, 0.08);
+        --dev-red: #f87171;
+        --dev-red-dim: rgba(248, 113, 113, 0.08);
+        --dev-amber: #fbbf24;
+        --dev-amber-dim: rgba(251, 191, 36, 0.08);
+        --dev-purple: #a78bfa;
+        --dev-purple-dim: rgba(167, 139, 250, 0.08);
+        --dev-text: #e2e8f0;
+        --dev-muted: #64748b;
+        --dev-mono: 'JetBrains Mono', monospace;
+        --dev-sans: 'Syne', sans-serif;
+    }
+ 
+    .dev-wrapper {
+        font-family: var(--dev-mono);
+        min-height: 100vh;
+        padding: 2rem 1.5rem;
+        position: relative;
+    }
+ 
+    .dev-wrapper::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+    }
+ 
+    .dev-wrapper > * { position: relative; z-index: 1; }
+ 
+    /* Header */
+    .dev-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--dev-border);
+        animation: fadeUp 0.4s ease both;
+    }
+ 
+    .dev-label {
+        font-size: 0.65rem;
+        letter-spacing: 0.2em;
+        color: var(--dev-cyan);
+        text-transform: uppercase;
+        margin-bottom: 0.4rem;
+        opacity: 0.8;
+    }
+ 
+    .dev-title {
+        font-family: var(--dev-sans);
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--dev-text);
+        margin: 0;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+ 
+    .dev-title span { color: var(--dev-cyan); }
+    .dev-subtitle { font-size: 0.75rem; color: var(--dev-muted); margin-top: 0.4rem; }
+ 
+    /* Panel */
+    .panel {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 10px;
+        overflow: hidden;
+        transition: border-color 0.2s;
+        margin-bottom: 1rem;
+    }
+ 
+    .panel:hover { border-color: var(--dev-border-bright); }
+ 
+    .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid var(--dev-border);
+        background: rgba(56, 189, 248, 0.03);
+    }
+ 
+    .panel-header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+ 
+    .panel-title-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--dev-cyan);
+        animation: pulse-dot 2s infinite;
+        flex-shrink: 0;
+    }
+ 
+    .panel-title {
+        font-size: 0.7rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--dev-cyan);
+        font-weight: 500;
+    }
+ 
+    .panel-body { padding: 1.25rem; }
+ 
+    /* Filter form */
+    .filter-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 0.75rem;
+        align-items: end;
+    }
+ 
+    .dev-form-group {}
+ 
+    .dev-label-field {
+        display: block;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.4rem;
+    }
+ 
+    .dev-select, .dev-input {
+        width: 100%;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        padding: 0.55rem 0.85rem;
+        color: var(--dev-text);
+        font-family: var(--dev-mono);
+        font-size: 0.75rem;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+ 
+    .dev-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        cursor: pointer;
+    }
+ 
+    .dev-select:focus, .dev-input:focus {
+        border-color: rgba(56,189,248,0.4);
+        box-shadow: 0 0 0 3px rgba(56,189,248,0.06);
+    }
+ 
+    .dev-select option { background: var(--dev-card); color: var(--dev-text); }
+    .dev-input::placeholder { color: var(--dev-muted); }
+ 
+    /* Buttons */
+    .dev-btn {
+        font-family: var(--dev-mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        padding: 0.55rem 1.1rem;
+        border-radius: 6px;
+        border: 1px solid;
+        cursor: pointer;
+        transition: all 0.15s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        white-space: nowrap;
+    }
+ 
+    .dev-btn-primary {
+        background: rgba(56,189,248,0.1);
+        color: var(--dev-cyan);
+        border-color: rgba(56,189,248,0.3);
+        width: 100%;
+        justify-content: center;
+    }
+ 
+    .dev-btn-primary:hover {
+        background: rgba(56,189,248,0.2);
+        border-color: var(--dev-cyan);
+        color: var(--dev-cyan);
+        text-decoration: none;
+    }
+ 
+    /* Table */
+    .dev-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+ 
+    .dev-table thead tr { border-bottom: 1px solid var(--dev-border); }
+ 
+    .dev-table th {
+        padding: 0.6rem 0.9rem;
+        text-align: left;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+ 
+    .dev-table td {
+        padding: 0.65rem 0.9rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+    }
+ 
+    .dev-table tbody tr:last-child td { border-bottom: none; }
+    .dev-table tbody tr:hover td { background: rgba(56,189,248,0.03); }
+ 
+    .ts-date { color: var(--dev-text); font-size: 0.72rem; }
+    .ts-time { color: var(--dev-muted); font-size: 0.68rem; }
+    .user-cell { color: var(--dev-cyan); }
+    .ip-cell { color: var(--dev-muted); font-size: 0.68rem; }
+    .desc-cell { color: var(--dev-muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ 
+    /* Action badges */
+    .action-badge {
+        font-size: 0.6rem;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        padding: 0.22rem 0.55rem;
+        border-radius: 3px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+ 
+    .action-login      { background: var(--dev-cyan-dim);   color: var(--dev-cyan);   border: 1px solid rgba(56,189,248,0.2); }
+    .action-logout     { background: var(--dev-green-dim);  color: var(--dev-green);  border: 1px solid rgba(74,222,128,0.2); }
+    .action-approve    { background: var(--dev-green-dim);  color: var(--dev-green);  border: 1px solid rgba(74,222,128,0.2); }
+    .action-reject     { background: var(--dev-red-dim);    color: var(--dev-red);    border: 1px solid rgba(248,113,113,0.2); }
+    .action-invest     { background: var(--dev-amber-dim);  color: var(--dev-amber);  border: 1px solid rgba(251,191,36,0.2); }
+    .action-create     { background: var(--dev-purple-dim); color: var(--dev-purple); border: 1px solid rgba(167,139,250,0.2); }
+    .action-train      { background: var(--dev-cyan-dim);   color: var(--dev-cyan);   border: 1px solid rgba(56,189,248,0.2); }
+    .action-view       { background: rgba(100,116,139,0.1); color: var(--dev-muted);  border: 1px solid rgba(100,116,139,0.2); }
+ 
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: var(--dev-muted);
+        font-size: 0.75rem;
+    }
+ 
+    .empty-state i {
+        display: block;
+        font-size: 1.75rem;
+        margin-bottom: 0.5rem;
+        opacity: 0.3;
+    }
+ 
+    /* Pagination */
+    .pagination-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1.25rem;
+        border-top: 1px solid var(--dev-border);
+        font-size: 0.7rem;
+        color: var(--dev-muted);
+    }
+ 
+    .dev-pagination { display: flex; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
+ 
+    .dev-pagination .page-item .page-link {
+        background: transparent;
+        border: 1px solid var(--dev-border);
+        color: var(--dev-muted);
+        font-size: 0.7rem;
+        padding: 0.3rem 0.7rem;
+        border-radius: 4px;
+        font-family: var(--dev-mono);
+        text-decoration: none;
+        transition: all 0.15s;
+        display: block;
+    }
+ 
+    .dev-pagination .page-item.active .page-link {
+        background: rgba(56,189,248,0.12);
+        border-color: rgba(56,189,248,0.35);
+        color: var(--dev-cyan);
+    }
+ 
+    .dev-pagination .page-item.disabled .page-link {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+ 
+    .dev-pagination .page-item .page-link:hover:not(.disabled) {
+        background: rgba(56,189,248,0.07);
+        border-color: rgba(56,189,248,0.25);
+        color: var(--dev-text);
+    }
+ 
+    /* Animations */
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.8); }
+    }
+ 
+    .fade-in { animation: fadeUp 0.4s ease both; }
+    .fade-in:nth-child(1) { animation-delay: 0.05s; }
+    .fade-in:nth-child(2) { animation-delay: 0.1s; }
+ 
+    @media (max-width: 768px) {
+        .filter-row { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+<div class="dev-wrapper">
+ 
+    <!-- Header -->
+    <div class="dev-header">
+        <div class="dev-label">// system / audit</div>
+        <h1 class="dev-title">Audit <span>Trail</span></h1>
+        <p class="dev-subtitle">Complete history of all system actions</p>
+    </div>
+ 
+    <!-- Filters -->
+    <div class="panel fade-in">
+        <div class="panel-header">
+            <div class="panel-header-left">
+                <span class="panel-title-dot"></span>
+                <span class="panel-title">Filters</span>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="GET">
+                <div class="filter-row">
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">Action Type</label>
+                        <select name="action" class="dev-select">
+                            <option value="">All Actions</option>
+                            <option value="login"                   {% if action_filter == 'login' %}selected{% endif %}>Login</option>
+                            <option value="logout"                  {% if action_filter == 'logout' %}selected{% endif %}>Logout</option>
+                            <option value="view_transaction"        {% if action_filter == 'view_transaction' %}selected{% endif %}>View Transaction</option>
+                            <option value="approve_transaction"     {% if action_filter == 'approve_transaction' %}selected{% endif %}>Approve Transaction</option>
+                            <option value="reject_transaction"      {% if action_filter == 'reject_transaction' %}selected{% endif %}>Reject Transaction</option>
+                            <option value="investigate_transaction"  {% if action_filter == 'investigate_transaction' %}selected{% endif %}>Investigate Transaction</option>
+                            <option value="create_case"             {% if action_filter == 'create_case' %}selected{% endif %}>Create Case</option>
+                            <option value="train_model"             {% if action_filter == 'train_model' %}selected{% endif %}>Train Model</option>
+                        </select>
+                    </div>
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">User</label>
+                        <input type="text" name="user" class="dev-input" placeholder="Username" value="{{ user_filter }}">
+                    </div>
+                    <div class="dev-form-group">
+                        <label class="dev-label-field">&nbsp;</label>
+                        <button type="submit" class="dev-btn dev-btn-primary">
+                            <i class="bi bi-funnel"></i> Filter
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+ 
+    <!-- Logs Table -->
+    <div class="panel fade-in">
+        <div class="panel-header">
+            <div class="panel-header-left">
+                <span class="panel-title-dot" style="background:var(--dev-amber);"></span>
+                <span class="panel-title" style="color:var(--dev-amber);">Log Entries</span>
+            </div>
+            <span style="font-size:0.65rem; color:var(--dev-muted);">{{ logs.paginator.count }} total</span>
+        </div>
+ 
+        <div style="overflow-x: auto;">
+            <table class="dev-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>
+                            <div class="ts-date">{{ log.created_at|date:"M d, Y" }}</div>
+                            <div class="ts-time">{{ log.created_at|date:"H:i:s" }}</div>
+                        </td>
+                        <td class="user-cell">{{ log.user.username|default:"System" }}</td>
+                        <td>
+                            {% with atype=log.action_type %}
+                            {% if 'login' in atype %}
+                                <span class="action-badge action-login">{{ atype }}</span>
+                            {% elif 'logout' in atype %}
+                                <span class="action-badge action-logout">{{ atype }}</span>
+                            {% elif 'approve' in atype %}
+                                <span class="action-badge action-approve">{{ atype }}</span>
+                            {% elif 'reject' in atype %}
+                                <span class="action-badge action-reject">{{ atype }}</span>
+                            {% elif 'invest' in atype %}
+                                <span class="action-badge action-invest">{{ atype }}</span>
+                            {% elif 'case' in atype %}
+                                <span class="action-badge action-create">{{ atype }}</span>
+                            {% elif 'train' in atype %}
+                                <span class="action-badge action-train">{{ atype }}</span>
+                            {% else %}
+                                <span class="action-badge action-view">{{ atype }}</span>
+                            {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td class="desc-cell" title="{{ log.description }}">{{ log.description|truncatechars:60 }}</td>
+                        <td class="ip-cell">{{ log.ip_address|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="bi bi-journal-x"></i>
+                                No logs found
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+ 
+        {% if logs.has_other_pages %}
+        <div class="pagination-bar">
+            <span>Page {{ logs.number }} of {{ logs.paginator.num_pages }}</span>
+            <nav>
+                <ul class="dev-pagination">
+                    {% if logs.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ logs.previous_page_number }}&action={{ action_filter }}&user={{ user_filter }}">« Prev</a>
+                    </li>
+                    {% endif %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ logs.number }}</span>
+                    </li>
+                    {% if logs.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ logs.next_page_number }}&action={{ action_filter }}&user={{ user_filter }}">Next »</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+ 
+</div>
+{% endblock %}

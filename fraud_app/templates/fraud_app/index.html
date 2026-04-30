@@ -1,0 +1,372 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Home - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── KPI strip ────────────────────────────────────────── */
+    .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+ 
+    .stat-chip {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.2s;
+        animation: fadeUp 0.35s ease both;
+    }
+ 
+    .stat-chip::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 2px;
+    }
+ 
+    .stat-chip.cyan::before   { background: var(--dev-cyan); }
+    .stat-chip.red::before    { background: var(--dev-red); }
+    .stat-chip.green::before  { background: var(--dev-green); }
+    .stat-chip.amber::before  { background: var(--dev-amber); }
+    .stat-chip:hover { border-color: var(--dev-border-bright); }
+ 
+    .stat-chip-label {
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.4rem;
+    }
+ 
+    .stat-chip-value {
+        font-family: var(--dev-sans);
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+ 
+    .stat-chip.cyan  .stat-chip-value { color: var(--dev-cyan); }
+    .stat-chip.red   .stat-chip-value { color: var(--dev-red); }
+    .stat-chip.green .stat-chip-value { color: var(--dev-green); }
+    .stat-chip.amber .stat-chip-value { color: var(--dev-amber); }
+ 
+    /* ── Middle row ───────────────────────────────────────── */
+    .mid-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+ 
+    /* ── System status ────────────────────────────────────── */
+    .status-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+ 
+    .status-dot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+ 
+    .status-dot.online  { background: var(--dev-green); box-shadow: 0 0 6px rgba(74,222,128,0.5); }
+    .status-dot.offline { background: var(--dev-red);   box-shadow: 0 0 6px rgba(248,113,113,0.5); }
+ 
+    .status-text { font-size: 0.75rem; color: var(--dev-text); }
+ 
+    .model-name-row {
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        padding: 0.65rem 0.9rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+ 
+    .model-name-label {
+        font-size: 0.62rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+    }
+ 
+    .model-name-value {
+        font-size: 0.8rem;
+        color: var(--dev-cyan);
+        font-weight: 500;
+    }
+ 
+    /* ── Quick actions ────────────────────────────────────── */
+    .action-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+ 
+    /* ── Feature cards ────────────────────────────────────── */
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+ 
+    .feature-card {
+        background: var(--dev-card);
+        border: 1px solid var(--dev-border);
+        border-radius: 8px;
+        padding: 1.5rem 1.25rem;
+        text-align: center;
+        transition: border-color 0.2s;
+        animation: fadeUp 0.35s ease both;
+    }
+ 
+    .feature-card:hover { border-color: var(--dev-border-bright); }
+ 
+    .feature-icon {
+        width: 48px; height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        margin: 0 auto 1rem;
+    }
+ 
+    .feature-icon.cyan   { background: var(--dev-cyan-dim);           color: var(--dev-cyan); }
+    .feature-icon.purple { background: rgba(167,139,250,0.1);         color: var(--dev-purple); }
+    .feature-icon.green  { background: var(--dev-green-dim);          color: var(--dev-green); }
+ 
+    .feature-title {
+        font-family: var(--dev-sans);
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--dev-text);
+        margin-bottom: 0.5rem;
+    }
+ 
+    .feature-desc {
+        font-size: 0.72rem;
+        color: var(--dev-muted);
+        line-height: 1.6;
+    }
+ 
+    /* ── Performance table ────────────────────────────────── */
+    .perf-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+    .perf-table thead tr { border-bottom: 1px solid var(--dev-border); }
+    .perf-table th {
+        padding: 0.55rem 0.85rem;
+        font-size: 0.61rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        font-weight: 500;
+        text-align: left;
+        white-space: nowrap;
+    }
+    .perf-table td {
+        padding: 0.6rem 0.85rem;
+        color: var(--dev-text);
+        border-bottom: 1px solid rgba(56,189,248,0.04);
+        vertical-align: middle;
+    }
+    .perf-table tbody tr:last-child td { border-bottom: none; }
+    .perf-table tbody tr:hover td { background: rgba(56,189,248,0.03); }
+    .perf-table .best-row td { background: rgba(167,139,250,0.04); }
+ 
+    .best-badge {
+        font-family: var(--dev-mono);
+        font-size: 0.57rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.18rem 0.45rem;
+        border-radius: 3px;
+        background: rgba(167,139,250,0.12);
+        color: var(--dev-purple);
+        border: 1px solid rgba(167,139,250,0.25);
+        margin-right: 0.4rem;
+        font-weight: 600;
+    }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+    .anim-4 { animation: fadeUp 0.35s ease 0.15s both; }
+ 
+    @media (max-width: 900px) {
+        .stat-strip    { grid-template-columns: repeat(2, 1fr); }
+        .mid-grid      { grid-template-columns: 1fr; }
+        .features-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="margin-bottom:1.5rem;">
+    <div class="dev-page-label">// overview</div>
+    <h1 class="dev-page-title">Welcome to <span>FraudGuard</span></h1>
+    <p class="dev-page-subtitle">Advanced Transaction Fraud Detection System</p>
+</div>
+ 
+<!-- KPI Strip -->
+<div class="stat-strip">
+    <div class="stat-chip cyan" style="animation-delay:0s;">
+        <div class="stat-chip-label">Total Transactions</div>
+        <div class="stat-chip-value">{% if stats %}{{ stats.total_transactions }}{% else %}--{% endif %}</div>
+    </div>
+    <div class="stat-chip red" style="animation-delay:0.05s;">
+        <div class="stat-chip-label">Fraudulent</div>
+        <div class="stat-chip-value">{% if stats %}{{ stats.total_frauds }}{% else %}--{% endif %}</div>
+    </div>
+    <div class="stat-chip green" style="animation-delay:0.1s;">
+        <div class="stat-chip-label">Legitimate</div>
+        <div class="stat-chip-value">{% if stats %}{{ stats.total_non_frauds }}{% else %}--{% endif %}</div>
+    </div>
+    <div class="stat-chip amber" style="animation-delay:0.15s;">
+        <div class="stat-chip-label">Fraud Rate</div>
+        <div class="stat-chip-value">{% if stats %}{{ stats.fraud_percentage }}%{% else %}--{% endif %}</div>
+    </div>
+</div>
+ 
+<!-- System Status + Quick Actions -->
+<div class="mid-grid anim-2">
+ 
+    <!-- System Status -->
+    <div class="dev-card">
+        <div class="dev-card-header">
+            <div class="dev-card-title">
+                <span class="dev-card-title-dot" style="background:{% if has_model %}var(--dev-green){% else %}var(--dev-red){% endif %};"></span>
+                System Status
+            </div>
+        </div>
+        <div class="dev-card-body">
+            {% if has_model %}
+                <div class="status-row">
+                    <span class="status-dot online"></span>
+                    <span class="status-text">Model is trained and ready for predictions</span>
+                </div>
+                <div class="model-name-row">
+                    <span class="model-name-label">Active Model</span>
+                    <span class="model-name-value">{{ best_model }}</span>
+                </div>
+            {% else %}
+                <div class="status-row">
+                    <span class="status-dot offline"></span>
+                    <span class="status-text">Setup required — upload data and train the model</span>
+                </div>
+                <div style="margin-top:0.75rem; background:var(--dev-red-dim); border:1px solid rgba(248,113,113,0.2); border-radius:6px; padding:0.65rem 0.9rem; font-size:0.72rem; color:var(--dev-red);">
+                    <i class="bi bi-exclamation-triangle me-2"></i>No model active
+                </div>
+            {% endif %}
+        </div>
+    </div>
+ 
+    <!-- Quick Actions -->
+    <div class="dev-card">
+        <div class="dev-card-header">
+            <div class="dev-card-title">
+                <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                Quick Actions
+            </div>
+        </div>
+        <div class="dev-card-body">
+            <div class="action-stack">
+                {% if not has_model %}
+                    <a href="{% url 'fraud_app:upload' %}" class="dev-btn dev-btn-primary" style="justify-content:center;">
+                        <i class="bi bi-upload"></i> Upload Data &amp; Train Model
+                    </a>
+                {% else %}
+                    <a href="{% url 'fraud_app:predict' %}" class="dev-btn dev-btn-primary" style="justify-content:center;">
+                        <i class="bi bi-search"></i> Make a Prediction
+                    </a>
+                    <a href="{% url 'fraud_app:dashboard' %}" class="dev-btn dev-btn-ghost" style="justify-content:center;">
+                        <i class="bi bi-graph-up"></i> View Model Dashboard
+                    </a>
+                    <a href="{% url 'fraud_app:fraud_alerts' %}" class="dev-btn dev-btn-ghost" style="justify-content:center;">
+                        <i class="bi bi-exclamation-triangle"></i> View Fraud Alerts
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+ 
+</div>
+ 
+<!-- Features -->
+<div class="features-grid">
+    <div class="feature-card" style="animation-delay:0.1s;">
+        <div class="feature-icon cyan"><i class="bi bi-upload"></i></div>
+        <div class="feature-title">Data Upload</div>
+        <p class="feature-desc">Upload your transaction dataset in CSV format or use sample data for demonstration purposes.</p>
+    </div>
+    <div class="feature-card" style="animation-delay:0.15s;">
+        <div class="feature-icon purple"><i class="bi bi-gear"></i></div>
+        <div class="feature-title">Model Training</div>
+        <p class="feature-desc">Train multiple ML models simultaneously with automatic best model selection based on performance.</p>
+    </div>
+    <div class="feature-card" style="animation-delay:0.2s;">
+        <div class="feature-icon green"><i class="bi bi-graph-up"></i></div>
+        <div class="feature-title">Visual Analytics</div>
+        <p class="feature-desc">View detailed charts, ROC curves, and feature importance explanations for every fraud prediction.</p>
+    </div>
+</div>
+ 
+<!-- Model Performance Summary -->
+{% if model_scores and has_model %}
+<div class="dev-card anim-4">
+    <div class="dev-card-header">
+        <div class="dev-card-title">
+            <span class="dev-card-title-dot" style="background:var(--dev-purple);"></span>
+            Model Performance Summary
+        </div>
+        <a href="{% url 'fraud_app:dashboard' %}" class="dev-btn dev-btn-ghost dev-btn-sm">
+            Full Dashboard <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    <div style="overflow-x:auto;">
+        <table class="perf-table">
+            <thead>
+                <tr>
+                    <th>Model</th>
+                    <th>Accuracy</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>F1 Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for model_name, scores in model_scores.items %}
+                <tr {% if model_name == best_model %}class="best-row"{% endif %}>
+                    <td>
+                        {% if model_name == best_model %}
+                            <span class="best-badge">Best</span>
+                            <i class="bi bi-star-fill" style="color:var(--dev-amber); margin-right:0.4rem; font-size:0.7rem;"></i>
+                        {% endif %}
+                        {{ model_name }}
+                    </td>
+                    <td>{{ scores.accuracy }}</td>
+                    <td>{{ scores.precision }}</td>
+                    <td {% if model_name == best_model %}style="color:var(--dev-green); font-weight:600;"{% endif %}>{{ scores.recall }}</td>
+                    <td {% if model_name == best_model %}style="color:var(--dev-cyan); font-weight:600;"{% endif %}>{{ scores.f1_score }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+ 
+{% endblock %}

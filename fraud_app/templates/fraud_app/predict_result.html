@@ -1,0 +1,663 @@
+{% extends 'fraud_app/base.html' %}
+ 
+{% block title %}Prediction Result - FraudGuard{% endblock %}
+ 
+{% block extra_css %}
+<style>
+    /* ── Layout ───────────────────────────────────────────── */
+    .result-layout {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 1rem;
+        align-items: start;
+    }
+ 
+    /* ── Verdict banner ───────────────────────────────────── */
+    .verdict-banner {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 1.4rem 1.6rem;
+        border-radius: 8px;
+        margin-bottom: 1.25rem;
+        border: 1px solid;
+        position: relative;
+        overflow: hidden;
+    }
+ 
+    .verdict-banner::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0.05;
+        background: repeating-linear-gradient(
+            -45deg,
+            currentColor 0px,
+            currentColor 1px,
+            transparent 1px,
+            transparent 8px
+        );
+    }
+ 
+    .verdict-fraud {
+        background: rgba(248, 113, 113, 0.07);
+        border-color: rgba(248, 113, 113, 0.3);
+        color: var(--dev-red);
+    }
+ 
+    .verdict-safe {
+        background: rgba(74, 222, 128, 0.07);
+        border-color: rgba(74, 222, 128, 0.3);
+        color: var(--dev-green);
+    }
+ 
+    .verdict-icon {
+        font-size: 2.4rem;
+        flex-shrink: 0;
+        filter: drop-shadow(0 0 12px currentColor);
+    }
+ 
+    .verdict-label {
+        font-size: 0.6rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        opacity: 0.7;
+        margin-bottom: 0.2rem;
+    }
+ 
+    .verdict-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        margin-bottom: 0.3rem;
+    }
+ 
+    .verdict-sub {
+        font-size: 0.73rem;
+        color: var(--dev-muted);
+    }
+ 
+    /* ── Probability bars ─────────────────────────────────── */
+    .prob-row {
+        margin-bottom: 1.1rem;
+    }
+ 
+    .prob-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.45rem;
+    }
+ 
+    .prob-label {
+        font-size: 0.72rem;
+        color: var(--dev-text);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+ 
+    .prob-value {
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+    }
+ 
+    .prob-value-fraud  { color: var(--dev-red); }
+    .prob-value-legit  { color: var(--dev-green); }
+ 
+    .prob-track {
+        height: 10px;
+        border-radius: 5px;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        overflow: hidden;
+    }
+ 
+    .prob-fill {
+        height: 100%;
+        border-radius: 5px;
+        position: relative;
+        transition: width 1s cubic-bezier(.4,0,.2,1);
+    }
+ 
+    .prob-fill-fraud {
+        background: linear-gradient(90deg, rgba(248,113,113,0.5), var(--dev-red));
+        box-shadow: 0 0 10px rgba(248,113,113,0.4);
+    }
+ 
+    .prob-fill-legit {
+        background: linear-gradient(90deg, rgba(74,222,128,0.5), var(--dev-green));
+        box-shadow: 0 0 10px rgba(74,222,128,0.4);
+    }
+ 
+    /* ── Risk badge ───────────────────────────────────────── */
+    .risk-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.35rem 0.85rem;
+        border-radius: 4px;
+        border: 1px solid;
+    }
+ 
+    .risk-pill-high   { background: var(--dev-red-dim);   color: var(--dev-red);   border-color: rgba(248,113,113,0.3); }
+    .risk-pill-medium { background: var(--dev-amber-dim);  color: var(--dev-amber); border-color: rgba(251,191,36,0.3);  }
+    .risk-pill-low    { background: var(--dev-green-dim);  color: var(--dev-green); border-color: rgba(74,222,128,0.3);  }
+ 
+    /* ── Feature rows ─────────────────────────────────────── */
+    .feature-row {
+        padding: 0.75rem 0;
+        border-bottom: 1px solid rgba(56,189,248,0.05);
+    }
+    .feature-row:last-child { border-bottom: none; }
+ 
+    .feature-name {
+        font-size: 0.72rem;
+        color: var(--dev-text);
+        font-weight: 500;
+    }
+ 
+    .feature-meta {
+        font-size: 0.62rem;
+        color: var(--dev-muted);
+        margin-top: 0.1rem;
+    }
+ 
+    .feature-importance-track {
+        height: 4px;
+        border-radius: 2px;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        margin-top: 0.5rem;
+        overflow: hidden;
+    }
+ 
+    .feature-importance-fill {
+        height: 100%;
+        border-radius: 2px;
+        background: linear-gradient(90deg, rgba(56,189,248,0.4), var(--dev-cyan));
+        box-shadow: 0 0 6px rgba(56,189,248,0.3);
+    }
+ 
+    .importance-badge {
+        font-size: 0.58rem;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        padding: 0.18rem 0.45rem;
+        border-radius: 3px;
+        background: rgba(56,189,248,0.08);
+        color: var(--dev-cyan);
+        border: 1px solid rgba(56,189,248,0.2);
+        font-weight: 600;
+    }
+ 
+    /* ── Alert strips ─────────────────────────────────────── */
+    .alert-strip {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.7rem;
+        padding: 0.85rem 1rem;
+        border-radius: 6px;
+        border: 1px solid;
+        margin-top: 1.1rem;
+        font-size: 0.73rem;
+        line-height: 1.55;
+    }
+ 
+    .alert-strip-fraud {
+        background: rgba(248,113,113,0.06);
+        border-color: rgba(248,113,113,0.25);
+        color: var(--dev-text);
+    }
+ 
+    .alert-strip-safe {
+        background: rgba(74,222,128,0.06);
+        border-color: rgba(74,222,128,0.25);
+        color: var(--dev-text);
+    }
+ 
+    .alert-strip-icon {
+        font-size: 0.9rem;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+    }
+ 
+    .alert-strip-icon-fraud { color: var(--dev-red); }
+    .alert-strip-icon-safe  { color: var(--dev-green); }
+ 
+    /* ── Details table ────────────────────────────────────── */
+    .detail-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; }
+ 
+    .detail-table tr { border-bottom: 1px solid rgba(56,189,248,0.05); }
+    .detail-table tr:last-child { border-bottom: none; }
+ 
+    .detail-table td {
+        padding: 0.55rem 0.6rem;
+        vertical-align: middle;
+    }
+ 
+    .detail-table td:first-child {
+        color: var(--dev-muted);
+        font-size: 0.62rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        width: 42%;
+    }
+ 
+    .detail-table td:last-child {
+        color: var(--dev-text);
+        font-weight: 500;
+    }
+ 
+    /* ── Sidebar stat blocks ──────────────────────────────── */
+    .stat-block {
+        padding: 1rem;
+        background: var(--dev-surface);
+        border: 1px solid var(--dev-border);
+        border-radius: 6px;
+        margin-bottom: 0.75rem;
+    }
+ 
+    .stat-block-label {
+        font-size: 0.58rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dev-muted);
+        margin-bottom: 0.3rem;
+    }
+ 
+    .stat-block-value {
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1;
+    }
+ 
+    .stat-block-sub {
+        font-size: 0.62rem;
+        color: var(--dev-muted);
+        margin-top: 0.25rem;
+    }
+ 
+    /* ── Chart container ──────────────────────────────────── */
+    .chart-wrap {
+        height: 320px;
+        position: relative;
+    }
+ 
+    /* ── Animations ───────────────────────────────────────── */
+    .anim-1 { animation: fadeUp 0.35s ease both; }
+    .anim-2 { animation: fadeUp 0.35s ease 0.05s both; }
+    .anim-3 { animation: fadeUp 0.35s ease 0.1s both; }
+    .anim-4 { animation: fadeUp 0.35s ease 0.15s both; }
+    .anim-5 { animation: fadeUp 0.35s ease 0.2s both; }
+ 
+    @media (max-width: 900px) {
+        .result-layout { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+ 
+{% block content %}
+ 
+<!-- Page Header -->
+<div class="dev-page-header anim-1" style="margin-bottom:1.5rem;">
+    <a href="{% url 'fraud_app:predict' %}" class="dev-btn dev-btn-ghost dev-btn-sm" style="margin-bottom:0.75rem; display:inline-flex;">
+        <i class="bi bi-arrow-left"></i> New Prediction
+    </a>
+    <div class="dev-page-label">// ml analysis</div>
+    <h1 class="dev-page-title">Prediction <span>Result</span></h1>
+    <p class="dev-page-subtitle">Transaction analysis complete — model: <strong style="color:var(--dev-cyan);">{{ result.model_used }}</strong></p>
+</div>
+ 
+<div class="result-layout">
+ 
+    <!-- ── LEFT COLUMN ────────────────────────────────────── -->
+    <div>
+ 
+        <!-- Verdict Banner -->
+        <div class="anim-2">
+            {% if result.prediction == 1 %}
+            <div class="verdict-banner verdict-fraud">
+                <i class="bi bi-exclamation-triangle-fill verdict-icon"></i>
+                <div>
+                    <div class="verdict-label">// classification output</div>
+                    <div class="verdict-title">FRAUD DETECTED</div>
+                    <div class="verdict-sub">This transaction has been flagged as potentially fraudulent.</div>
+                </div>
+            </div>
+            {% else %}
+            <div class="verdict-banner verdict-safe">
+                <i class="bi bi-check-circle-fill verdict-icon"></i>
+                <div>
+                    <div class="verdict-label">// classification output</div>
+                    <div class="verdict-title">TRANSACTION SAFE</div>
+                    <div class="verdict-sub">This transaction appears to be legitimate.</div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+ 
+        <!-- Prediction Confidence -->
+        <div class="dev-card anim-2" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Prediction Confidence
+                </div>
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    {% if result.fraud_probability >= 70 %}
+                        <span class="risk-pill risk-pill-high"><i class="bi bi-exclamation-triangle-fill"></i> High Risk</span>
+                    {% elif result.fraud_probability >= 40 %}
+                        <span class="risk-pill risk-pill-medium"><i class="bi bi-exclamation-triangle"></i> Suspicious</span>
+                    {% else %}
+                        <span class="risk-pill risk-pill-low"><i class="bi bi-check-circle-fill"></i> Safe</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="dev-card-body">
+                <!-- Fraud probability -->
+                <div class="prob-row">
+                    <div class="prob-header">
+                        <span class="prob-label">
+                            <i class="bi bi-exclamation-triangle" style="color:var(--dev-red); font-size:0.7rem;"></i>
+                            Fraud Probability
+                        </span>
+                        <span class="prob-value prob-value-fraud">{{ result.fraud_probability|floatformat:1 }}%</span>
+                    </div>
+                    <div class="prob-track">
+                        <div class="prob-fill prob-fill-fraud" style="width:{{ result.fraud_probability|floatformat:0 }}%;"></div>
+                    </div>
+                </div>
+ 
+                <!-- Legit probability -->
+                <div class="prob-row">
+                    <div class="prob-header">
+                        <span class="prob-label">
+                            <i class="bi bi-check-circle" style="color:var(--dev-green); font-size:0.7rem;"></i>
+                            Legitimate Probability
+                        </span>
+                        <span class="prob-value prob-value-legit">{{ result.legitimate_probability|floatformat:1 }}%</span>
+                    </div>
+                    <div class="prob-track">
+                        <div class="prob-fill prob-fill-legit" style="width:{{ result.legitimate_probability|floatformat:0 }}%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+ 
+        <!-- Feature Explanation -->
+        <div class="dev-card anim-3" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                    Contributing Factors
+                </div>
+            </div>
+            <div class="dev-card-body">
+                {% for explanation in result.explanation.explanations %}
+                <div class="feature-row">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <div class="feature-name">{{ explanation.feature }}</div>
+                            <div class="feature-meta">Value: {{ explanation.value|floatformat:2 }}</div>
+                        </div>
+                        <span class="importance-badge">{{ explanation.importance }}</span>
+                    </div>
+                    <div class="feature-importance-track">
+                        <div class="feature-importance-fill"
+                             style="width: {% widthratio explanation.importance result.explanation.explanations.0.importance 100 %}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+ 
+                {% if result.prediction == 1 %}
+                <div class="alert-strip alert-strip-fraud">
+                    <i class="bi bi-exclamation-triangle-fill alert-strip-icon alert-strip-icon-fraud"></i>
+                    <div>
+                        <strong style="color:var(--dev-red);">Warning —</strong>
+                        This transaction shares characteristics commonly found in fraudulent activity.
+                        Verify with the customer before processing.
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert-strip alert-strip-safe">
+                    <i class="bi bi-check-circle-fill alert-strip-icon alert-strip-icon-safe"></i>
+                    <div>
+                        <strong style="color:var(--dev-green);">Safe —</strong>
+                        Transaction appears legitimate based on historical patterns.
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+ 
+        <!-- Feature Chart -->
+        {% if chart_data.feature_explanation %}
+        <div class="dev-card anim-4" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Feature Contribution Chart
+                </div>
+            </div>
+            <div class="dev-card-body">
+                <div class="chart-wrap">
+                    <canvas id="featureChart"></canvas>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+ 
+        <!-- Transaction Details -->
+        <div class="dev-card anim-4">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-muted);"></span>
+                    Transaction Details
+                </div>
+            </div>
+            <div class="dev-card-body" style="padding:0;">
+                <table class="detail-table">
+                    <tbody>
+                        <tr>
+                            <td>Amount</td>
+                            <td style="color:var(--dev-cyan);">${{ input_features.amount }}</td>
+                        </tr>
+                        <tr>
+                            <td>Time</td>
+                            <td>{{ input_features.time }}:00</td>
+                        </tr>
+                        <tr>
+                            <td>Transaction Type</td>
+                            <td>{{ input_features.transaction_type|title }}</td>
+                        </tr>
+                        <tr>
+                            <td>Merchant Category</td>
+                            <td>{{ input_features.merchant_category|title }}</td>
+                        </tr>
+                        <tr>
+                            <td>Location Risk</td>
+                            <td>
+                                {% if input_features.location_risk == 'high' %}
+                                    <span class="risk-pill risk-pill-high">{{ input_features.location_risk|title }}</span>
+                                {% elif input_features.location_risk == 'medium' %}
+                                    <span class="risk-pill risk-pill-medium">{{ input_features.location_risk|title }}</span>
+                                {% else %}
+                                    <span class="risk-pill risk-pill-low">{{ input_features.location_risk|title }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Device Type</td>
+                            <td>{{ input_features.device_type|title }}</td>
+                        </tr>
+                        <tr>
+                            <td>Account Age</td>
+                            <td>{{ input_features.account_age_days }} days</td>
+                        </tr>
+                        <tr>
+                            <td>Foreign Transaction</td>
+                            <td>
+                                {% if input_features.is_foreign_transaction == 1 %}
+                                    <span style="color:var(--dev-amber);">Yes</span>
+                                {% else %}
+                                    <span style="color:var(--dev-muted);">No</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Night Transaction</td>
+                            <td>
+                                {% if input_features.is_night_transaction == 1 %}
+                                    <span style="color:var(--dev-amber);">Yes</span>
+                                {% else %}
+                                    <span style="color:var(--dev-muted);">No</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+ 
+    </div>
+ 
+    <!-- ── RIGHT SIDEBAR ──────────────────────────────────── -->
+    <div class="anim-3">
+ 
+        <!-- Quick Stats -->
+        <div class="dev-card" style="margin-bottom:1rem;">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-cyan);"></span>
+                    Quick Stats
+                </div>
+            </div>
+            <div class="dev-card-body" style="padding:0.75rem;">
+                <div class="stat-block">
+                    <div class="stat-block-label">// fraud score</div>
+                    <div class="stat-block-value {% if result.fraud_probability >= 70 %}" style="color:var(--dev-red);"
+                         {% elif result.fraud_probability >= 40 %}" style="color:var(--dev-amber);"
+                         {% else %}" style="color:var(--dev-green);"{% endif %}>
+                        {{ result.fraud_probability|floatformat:1 }}%
+                    </div>
+                    <div class="stat-block-sub">fraud probability</div>
+                </div>
+ 
+                <div class="stat-block">
+                    <div class="stat-block-label">// classification</div>
+                    <div class="stat-block-value" style="font-size:0.9rem; letter-spacing:0.06em;
+                        {% if result.prediction == 1 %}color:var(--dev-red);{% else %}color:var(--dev-green);{% endif %}">
+                        {% if result.prediction == 1 %}FRAUDULENT{% else %}LEGITIMATE{% endif %}
+                    </div>
+                    <div class="stat-block-sub">model output</div>
+                </div>
+ 
+                <div class="stat-block" style="margin-bottom:0;">
+                    <div class="stat-block-label">// model</div>
+                    <div class="stat-block-value" style="font-size:0.78rem; color:var(--dev-cyan); letter-spacing:0.04em;">
+                        {{ result.model_used }}
+                    </div>
+                    <div class="stat-block-sub">active model</div>
+                </div>
+            </div>
+        </div>
+ 
+        <!-- Actions -->
+        <div class="dev-card">
+            <div class="dev-card-header">
+                <div class="dev-card-title">
+                    <span class="dev-card-title-dot" style="background:var(--dev-amber);"></span>
+                    Actions
+                </div>
+            </div>
+            <div class="dev-card-body" style="display:flex; flex-direction:column; gap:0.5rem;">
+                <a href="{% url 'fraud_app:predict' %}" class="dev-btn dev-btn-primary" style="justify-content:center;">
+                    <i class="bi bi-arrow-repeat"></i> Check Another Transaction
+                </a>
+                <a href="{% url 'fraud_app:dashboard' %}" class="dev-btn dev-btn-ghost" style="justify-content:center;">
+                    <i class="bi bi-graph-up"></i> View Dashboard
+                </a>
+                {% if result.prediction == 1 %}
+                <a href="{% url 'fraud_app:cases' %}" class="dev-btn dev-btn-ghost" style="justify-content:center; border-color:rgba(248,113,113,0.3); color:var(--dev-red);">
+                    <i class="bi bi-folder-plus"></i> Create Case
+                </a>
+                {% endif %}
+            </div>
+        </div>
+ 
+    </div>
+</div>
+ 
+{% endblock %}
+ 
+{% block extra_js %}
+{% if chart_data.feature_explanation %}
+<script>
+    const featureData = {{ chart_data|safe }};
+ 
+    Chart.defaults.color = '#6b7280';
+    Chart.defaults.borderColor = 'rgba(56,189,248,0.08)';
+    Chart.defaults.font.family = "'JetBrains Mono', 'Fira Code', monospace";
+    Chart.defaults.font.size = 11;
+ 
+    if (featureData.feature_explanation) {
+        new Chart(document.getElementById('featureChart'), {
+            type: 'bar',
+            data: {
+                labels: featureData.feature_explanation.features,
+                datasets: [{
+                    label: 'Importance',
+                    data: featureData.feature_explanation.importances,
+                    backgroundColor: 'rgba(56,189,248,0.15)',
+                    borderColor: 'rgba(56,189,248,0.6)',
+                    borderWidth: 1,
+                    borderRadius: 3,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        borderColor: 'rgba(56,189,248,0.2)',
+                        borderWidth: 1,
+                        titleColor: '#38bdf8',
+                        bodyColor: '#94a3b8',
+                        padding: 10,
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: { color: '#6b7280', font: { size: 10 } },
+                        grid: { color: 'rgba(56,189,248,0.06)' },
+                        title: {
+                            display: true,
+                            text: 'Importance Score',
+                            color: '#6b7280',
+                            font: { size: 10, weight: '600' }
+                        }
+                    },
+                    y: {
+                        ticks: { color: '#94a3b8', font: { size: 10 } },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endif %}
+{% endblock %}
